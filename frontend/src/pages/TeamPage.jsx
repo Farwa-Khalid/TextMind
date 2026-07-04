@@ -5,19 +5,19 @@ const TeamPage = () => {
     {
       name: 'Farwa Khalid',
       role: 'Team Lead / Full-Stack Developer',
-      description: 'Responsible for backend APIs, system integration, and project coordination.',
+      description: 'Leads backend development and system integration.',
       initials: 'FK',
     },
     {
       name: 'Fajar Awan',
       role: 'ML & NLP Engineer',
-      description: 'Builds and trains ML models for neuroticism prediction.',
+      description: 'Develops ML models for personality analysis.',
       initials: 'FA',
     },
     {
       name: 'Zainab Saeed',
-      role: 'Frontend & Visualization Engineer',
-      description: 'Designs UI, creates dashboards, and visualizes results.',
+      role: 'Frontend & Backend Developer',
+      description: 'Builds the frontend and authentication system.',
       initials: 'ZS',
     },
   ];
@@ -26,10 +26,10 @@ const TeamPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
       <div className="max-w-6xl mx-auto px-6 py-20 pt-32">
         <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-center mb-4">
-          Meet Our Team
+                                          Meet Our Team
         </h1>
         <p className="text-gray-500 text-center mb-12 max-w-2xl mx-auto">
-          The dedicated team behind NeuroPredict
+                                       The dedicated team behind NeuroPredict
         </p>
 
         <div className="grid md:grid-cols-3 gap-6">

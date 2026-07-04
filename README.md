@@ -28,7 +28,7 @@ Users can upload CSV files, paste text manually, or interact with an AI chatbot 
 | 📤 **Multiple Input Methods** | CSV upload, manual text, chatbot conversation |
 | 📜 **History Tracking** | View past predictions and results |
 | 📈 **Visual Insights** | Interactive score gauges and visualizations |
-| 💬 **AI Chatbot** | Conversational data collection (UI ready) |
+| 💬 **AI Chatbot** | Conversational data collection  |
 | 📱 **Responsive Design** | Works on desktop and mobile devices |
 
 ---

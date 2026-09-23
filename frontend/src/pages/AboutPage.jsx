@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 
+const aboutBg = new URL('../assets/features-bg.jpg', import.meta.url).href;
+
 const AboutPage = () => {
   const values = [
     {
@@ -25,34 +27,47 @@ const AboutPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="relative min-h-screen">
+
+      {/* ===== BACKGROUND IMAGE ===== */}
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.45] z-0"
+        style={{ backgroundImage: `url(${aboutBg})` }}
+      />
+
+      {/* ===== LIGHT WASH ===== */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary-50/40 via-white/45 to-secondary-50/35 z-0" />
+
       {/* ===== HERO SECTION ===== */}
-      <div className="bg-gradient-to-br from-indigo-50 to-purple-50/30 pt-32 pb-16 border-b border-gray-200">
+      <div className="relative z-10 pt-32 pb-16 border-b border-gray-200/60 bg-gradient-to-br from-indigo-50/70 to-purple-50/50 backdrop-blur-[2px]">
         <div className="max-w-6xl mx-auto px-6 text-center">
-          
+
           <h1 className="text-4xl md:text-5xl font-extrabold leading-tight text-indigo-600">
             Understanding Personality
             <br />
-            <span className="text-indigo-700">Through AI & Language</span>
+            <span className="text-indigo-700">
+              Through AI & Language</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-3xl mx-auto mt-4">
-            NeuroPredict combines Natural Language Processing and Machine Learning to analyze text and predict personality traits.
+            TextMind combines Natural Language Processing and Machine Learning to analyze text and predict personality traits.
           </p>
         </div>
       </div>
 
       {/* ===== MAIN CONTENT ===== */}
-      <div className="max-w-5xl mx-auto px-6 py-12">
+      <div className="relative z-10 max-w-5xl mx-auto px-6 py-12">
+
         {/* Section 1: Project Overview */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 md:p-10 mb-6">
           <div className="flex items-center gap-3 mb-4">
             <span className="text-3xl">🧠</span>
-            <h2 className="text-2xl font-bold text-gray-900">What is NeuroPredict?</h2>
+            <h2 className="text-2xl font-bold text-gray-900">
+              What is TextMind?</h2>
           </div>
           <p className="text-gray-600 leading-relaxed text-base">
-            NeuroPredict is a web-based system that analyzes personality traits, 
-            specifically neuroticism, using text-based data. Using Natural Language 
-            Processing (NLP) and Machine Learning, the system provides a 0-100% 
+            TextMind is a web-based system that analyzes personality traits,
+            specifically neuroticism, using text-based data. Using Natural Language
+            Processing (NLP) and Machine Learning, the system provides a 0-100%
             neuroticism score based on linguistic patterns in user-generated text.
           </p>
         </div>
@@ -62,11 +77,12 @@ const AboutPage = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
             <div className="flex items-center gap-3 mb-4">
               <span className="text-3xl">⚠️</span>
-              <h2 className="text-xl font-bold text-gray-900">The Problem</h2>
+              <h2 className="text-xl font-bold text-gray-900">
+                The Problem</h2>
             </div>
             <p className="text-gray-600 leading-relaxed">
-              Mental health conditions affect over 1 billion people worldwide, yet 
-              traditional personality assessments rely on lengthy questionnaires 
+              Mental health conditions affect over 1 billion people worldwide, yet
+              traditional personality assessments rely on lengthy questionnaires
               that can be biased and don't capture real-time emotional patterns.
             </p>
           </div>
@@ -74,27 +90,29 @@ const AboutPage = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
             <div className="flex items-center gap-3 mb-4">
               <span className="text-3xl">💡</span>
-              <h2 className="text-xl font-bold text-gray-900">Our Solution</h2>
+              <h2 className="text-xl font-bold text-gray-900">
+                Our Solution</h2>
             </div>
             <p className="text-gray-600 leading-relaxed">
-              NeuroPredict analyzes everyday digital text (tweets, chat messages, 
-              reflections) to identify personality indicators. The system offers 
-              multiple input methods including CSV upload, manual text entry, 
+              TextMind analyzes everyday digital text (tweets, chat messages,
+              reflections) to identify personality indicators. The system offers
+              multiple input methods including CSV upload, manual text entry,
               and chatbot conversation.
             </p>
           </div>
         </div>
 
         {/* Section 3: Mission */}
-        <div className="bg-gradient-to-br from-indigo-50 to-purple-50/30 rounded-2xl border border-indigo-100 p-8 md:p-10 mb-6">
+        <div className="bg-gradient-to-br from-indigo-50/80 to-purple-50/60 backdrop-blur-[2px] rounded-2xl border border-indigo-100 p-8 md:p-10 mb-6">
           <div className="flex items-center gap-3 mb-4">
             <span className="text-3xl">🎯</span>
-            <h2 className="text-2xl font-bold text-gray-900">Our Mission</h2>
+            <h2 className="text-2xl font-bold text-gray-900">
+              Our Mission</h2>
           </div>
           <p className="text-gray-700 leading-relaxed text-base">
-            To bridge the gap between digital expression and psychological 
-            understanding by providing accessible, AI-driven personality 
-            insights that promote self-awareness and early detection of 
+            To bridge the gap between digital expression and psychological
+            understanding by providing accessible, AI-driven personality
+            insights that promote self-awareness and early detection of
             emotional patterns.
           </p>
         </div>
@@ -116,10 +134,11 @@ const AboutPage = () => {
         </div>
 
         {/* ===== CTA Section ===== */}
-        <div className="mt-8 bg-indigo-600 rounded-2xl p-10 text-center text-white">
-          <h2 className="text-2xl font-bold">Ready to Get Started?</h2>
+        <div className="mt-8 bg-indigo-600 rounded-2xl p-10 text-center text-white shadow-xl">
+          <h2 className="text-2xl font-bold">
+            Ready to Get Started?</h2>
           <p className="text-indigo-100 mt-2 max-w-xl mx-auto">
-            Join NeuroPredict today and start analyzing text with AI-powered insights.
+            Join TextMind today and start analyzing text with AI-powered insights.
           </p>
           <Link
             to="/signup"
@@ -128,6 +147,7 @@ const AboutPage = () => {
             Sign Up Now →
           </Link>
         </div>
+
       </div>
     </div>
   );

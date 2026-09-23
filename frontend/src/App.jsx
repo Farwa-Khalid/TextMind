@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import LandingPage from './pages/LandingPage';
@@ -14,36 +15,69 @@ import AboutPage from './pages/AboutPage';
 import TeamPage from './pages/TeamPage';
 import ContactPage from './pages/ContactPage';
 import FAQPage from './pages/FAQPage';
-
+import AdminLogin from './pages/AdminLogin';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminUsers from './pages/AdminUsers';
+import SettingsPage from './pages/SettingsPage';
+import InsightsPage from './pages/InsightsPage';
+import MyAnalysesPage from './pages/MyAnalysesPage';
 
 function App() {
   return (
     <Router>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </Router>
   );
 }
 
 function AppContent() {
   const location = useLocation();
-  
-  // Pages with NO footer
+
+  const noNavbarPages = [
+    '/admin/login',
+    '/admin/dashboard',
+    '/admin/users',
+    '/admin/predictions',
+    '/analyses',
+    '/insights',
+    '/settings',
+    '/reset-password',
+    '/chat',
+  ];
+  const hideNavbar = noNavbarPages.includes(location.pathname);
+
   const noFooterPages = [
-    '/login', 
-    '/signup', 
-    '/forgot-password', 
+    '/login',
+    '/signup',
+    '/forgot-password',
     '/reset-password',
     '/dashboard',
-    '/chat'
+    '/chat',
+    '/admin/login',
+    '/admin/dashboard',
+    '/admin/users',
+    '/admin/predictions',
+    '/analyses',
+    '/insights',
+    '/settings',
   ];
-  
-  const hideFooter = noFooterPages.includes(location.pathname) || 
-                     location.pathname.startsWith('/analyze/');
+  const hideFooter =
+    noFooterPages.includes(location.pathname) ||
+    location.pathname.startsWith('/analyze/');
+
+  // Admin pages get a clean gray background; everything else keeps the brand tint
+  const isAdminPage = location.pathname.startsWith('/admin');
+  const bgClass = isAdminPage ? 'bg-gray-50' : 'bg-primary-50';
 
   return (
-    <div className="flex flex-col min-h-screen bg-primary-50">
-      <Navbar />
-      <main className="flex-grow pt-16">
+    <div className={`flex flex-col min-h-screen ${bgClass}`}>
+
+      {!hideNavbar && <Navbar />}
+
+      {/* Only add pt-16 when the public navbar is actually rendered */}
+      <main className={`flex-grow ${hideNavbar ? '' : 'pt-16'}`}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -58,8 +92,15 @@ function AppContent() {
           <Route path="/team" element={<TeamPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/faq" element={<FAQPage />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          <Route path="/analyses" element={<MyAnalysesPage />} />
         </Routes>
       </main>
+
       {!hideFooter && <Footer />}
     </div>
   );

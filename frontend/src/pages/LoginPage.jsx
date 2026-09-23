@@ -1,9 +1,10 @@
+import { GoogleLogin } from '@react-oauth/google';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { EnvelopeIcon, KeyIcon } from '@heroicons/react/24/outline';
-import { FcGoogle } from 'react-icons/fc';
-import { FaGithub } from 'react-icons/fa';
+
+
 import loginIllustration from '../assets/login.svg';
 
 const LoginPage = () => {
@@ -12,7 +13,7 @@ const LoginPage = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -29,6 +30,27 @@ const LoginPage = () => {
       setIsLoading(false);
     }
   };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+  setError('');
+  setIsLoading(true);
+
+  try {
+    await googleLogin(credentialResponse.credential);
+    navigate('/dashboard');
+  } catch (err) {
+    setError(
+      err.response?.data?.detail ||
+      'Google login failed. Please try again.'
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+const handleGoogleError = () => {
+  setError('Google login was cancelled or failed.');
+};
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
@@ -160,27 +182,17 @@ const LoginPage = () => {
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm bg-white hover:bg-gray-50 transition-all duration-200"
-                  onClick={() => console.log('Google login')}
-                >
-                  <FcGoogle className="w-5 h-5" />
-                  <span className="text-sm font-medium text-gray-700">
-                                            Google</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm bg-white hover:bg-gray-50 transition-all duration-200"
-                  onClick={() => console.log('GitHub login')}
-                >
-                  <FaGithub className="w-5 h-5" />
-                  <span className="text-sm font-medium text-gray-700">
-                                           GitHub</span>
-                </button>
-              </div>
+              <div className="mt-4 flex justify-center">
+  <GoogleLogin
+    onSuccess={handleGoogleSuccess}
+    onError={handleGoogleError}
+    theme="outline"
+    size="large"
+    text="continue_with"
+    shape="rectangular"
+    logo_alignment="center"
+  />
+</div>
             </div>
 
             <p className="mt-6 text-center text-sm text-gray-600">

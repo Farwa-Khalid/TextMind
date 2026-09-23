@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import api from '../services/api';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -12,15 +13,14 @@ const ForgotPassword = () => {
     setIsLoading(true);
     setError('');
 
-    try {
-      // TODO: Connect to backend API
-      console.log('Password reset requested for:', email);
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setIsSubmitted(true);
-    } catch (err) {
-      setError('Something went wrong. Please try again.');
+     try {
+    await api.post('/forgot-password', { email });
+    setIsSubmitted(true);
+  } catch (err) {
+    setError(
+      err.response?.data?.detail ||
+      'Something went wrong. Please try again.'
+    );
     } finally {
       setIsLoading(false);
     }
@@ -31,15 +31,17 @@ const ForgotPassword = () => {
       <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-gray-100 text-center">
           <div className="text-6xl mb-4">📧</div>
-          <h2 className="text-2xl font-bold text-gray-900">Check Your Email</h2>
+          <h2 className="text-2xl font-bold text-gray-900">
+                                 Check Your Email</h2>
           <p className="text-gray-500 mt-2">
-            We've sent a password reset link to <strong>{email}</strong>
+                  We've sent a password reset link to 
+                      <strong>{email}</strong>
           </p>
           <Link
             to="/login"
             className="mt-6 inline-block text-primary-600 hover:text-primary-700 hover:underline font-medium"
           >
-            Back to Login
+                                    Back to Login
           </Link>
         </div>
       </div>
@@ -50,9 +52,10 @@ const ForgotPassword = () => {
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Reset Password</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+                                 Reset Password</h1>
           <p className="text-gray-500 mt-2 text-sm">
-            Enter your email and we'll send you a reset link
+                             Enter your email and we'll send you a reset link
           </p>
         </div>
 
@@ -65,7 +68,7 @@ const ForgotPassword = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              Email Address
+                                      Email Address
             </label>
             <input
               id="email"
@@ -74,7 +77,7 @@ const ForgotPassword = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-              placeholder="hello@neuropredict.com"
+              placeholder="john@example.com"
             />
           </div>
 
@@ -94,7 +97,7 @@ const ForgotPassword = () => {
         <p className="mt-6 text-center text-sm text-gray-600">
           Remember your password?{' '}
           <Link to="/login" className="text-primary-600 hover:text-primary-700 hover:underline font-medium">
-            Back to Login
+                              Back to Login
           </Link>
         </p>
       </div>

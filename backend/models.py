@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Text, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, Text, ForeignKey, JSON
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from database import Base
@@ -10,8 +10,17 @@ class User(Base):
     name = Column(String(100), nullable=False)
     email = Column(String(100), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
-    
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # ✅ NEW: Google OAuth identifier (null for email/password users)
+    google_id = Column(String(255), unique=True, nullable=True, index=True)
+    
+    # ✅ NEW: Store notification preferences as JSON
+    notification_preferences = Column(JSON, default={
+        "email_notifications": True,
+        "analysis_reminders": True,
+        "weekly_reports": False
+    })
 
     predictions = relationship("Prediction", back_populates="user")
 
@@ -38,3 +47,4 @@ class Prediction(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="predictions")
+

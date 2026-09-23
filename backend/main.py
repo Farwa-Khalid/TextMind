@@ -1,3 +1,6 @@
+import os
+from dotenv import load_dotenv
+load_dotenv()
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -8,20 +11,39 @@ import uvicorn
 from database import engine, get_db, Base
 from models import User, Admin, Prediction
 from schemas import (
-    UserCreate, UserLogin, UserResponse, Token,
-    AdminCreate, AdminLogin, AdminResponse,
-    UserUpdate, UserListResponse,
-    PredictionListResponse, AdminStats
+    UserCreate, 
+    UserLogin,
+    UserResponse,
+    Token, 
+    PredictionCreate, 
+    PredictionResponse,
+    AdminCreate, 
+    AdminLogin, 
+    AdminResponse,
+    UserUpdate, 
+    ProfileUpdate,
+    UserListResponse,
+    PredictionListResponse, 
+    AdminStats,
+    NotificationPreferences,
+    ForgotPasswordRequest,
+    ResetPasswordRequest
+
 )
 from auth import (
     authenticate_user, create_access_token, get_current_user,
     get_password_hash, verify_password, ACCESS_TOKEN_EXPIRE_MINUTES,
     get_current_admin, create_first_admin
 )
+from google_auth import router as google_auth_router
+import secrets
+from datetime import datetime, timedelta
+from email_utils import send_password_reset_email
 
 
 
 app = FastAPI(title="NeuroPredict API", version="1.0.0")
+
 
 # CORS middleware
 app.add_middleware(
@@ -31,6 +53,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ===== GOOGLE OAUTH =====
+app.include_router(google_auth_router)
 
 # ===== HEALTH CHECK =====
 @app.get("/")
@@ -43,6 +68,7 @@ def health_check():
 
 # ===== AUTH ROUTES =====
 
+#signup
 @app.post("/api/signup", response_model=UserResponse)
 def signup(user: UserCreate, db: Session = Depends(get_db)):
 
@@ -77,10 +103,11 @@ def signup(user: UserCreate, db: Session = Depends(get_db)):
 
     return db_user
 
-        
+#login        
 @app.post("/api/login", response_model=Token)
 def login(user: UserLogin, db: Session = Depends(get_db)):
     db_user = authenticate_user(db, user.email, user.password)
+    
     if not db_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -89,19 +116,174 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
     
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": db_user.email}, expires_delta=access_token_expires
+        data={"sub": str(db_user.id)}, expires_delta=access_token_expires
     )
     
     return {"access_token": access_token, "token_type": "bearer"}
 
+#profile
 @app.get("/api/profile", response_model=UserResponse)
 def get_profile(current_user: User = Depends(get_current_user)):
     return current_user
+
+@app.put("/api/profile", response_model=UserResponse)
+def update_profile(
+    user_update: ProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    
+    # Check whether another user already has this email
+    existing_user = db.query(User).filter(
+        User.email == user_update.email,
+        User.id != current_user.id
+    ).first()
+    
+
+    if existing_user:
+        print(f"❌ Email {user_update.email} already taken by user {existing_user.id}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already in use"
+        )
+
+    # Update user information
+    current_user.name = user_update.name.strip()
+    current_user.email = user_update.email
+
+    db.commit()
+    db.refresh(current_user)
+    print(f"✅ User {current_user.id} updated successfully")
+
+    return current_user
+#password change
+@app.post("/api/change-password")
+def change_password(
+    password_data: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    from auth import verify_password, get_password_hash
+    
+    if not verify_password(password_data.get("current_password"), current_user.password_hash):
+        raise HTTPException(401, "Current password is incorrect")
+    
+    new_password = password_data.get("new_password")
+    if not new_password or len(new_password) < 6:
+        raise HTTPException(400, "Password must be at least 6 characters")
+    
+    current_user.password_hash = get_password_hash(new_password)
+    db.commit()
+    return {"message": "Password updated successfully"}
+
+# ===== PASSWORD RESET =====
+
+@app.post("/api/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.email == payload.email).first()
+
+    if not user:
+        return {"message": "If an account with that email exists, a reset link has been sent."}
+
+    token = secrets.token_urlsafe(32)
+    user.reset_token = token
+    user.reset_token_expires = datetime.utcnow() + timedelta(hours=1)
+    db.commit()
+
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
+    reset_link = f"{frontend_url}/reset-password/{token}"
+
+    try:
+        send_password_reset_email(user.email, reset_link)
+        print(f"✅ Reset email sent to {user.email}")
+    except Exception as e:
+        print(f"❌ Failed to send reset email: {e}")
+
+    return {"message": "If an account with that email exists, a reset link has been sent."}
+
+
+@app.post("/api/reset-password/{token}")
+def reset_password(
+    token: str,
+    payload: ResetPasswordRequest,
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.reset_token == token).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset link."
+        )
+
+    if not user.reset_token_expires or user.reset_token_expires < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link has expired. Please request a new one."
+        )
+
+    if len(payload.password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be at least 6 characters."
+        )
+
+    user.password_hash = get_password_hash(payload.password)
+    user.reset_token = None
+    user.reset_token_expires = None
+    db.commit()
+
+    print(f"✅ Password reset for {user.email}")
+    return {"message": "Password reset successfully."}
 
 @app.on_event("startup")
 def startup_event():
     Base.metadata.create_all(bind=engine)
     create_first_admin()
+
+    # ===== PREDICTION ROUTES =====
+
+@app.post("/api/predictions", response_model=PredictionResponse)
+def create_prediction(
+    prediction: PredictionCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Simulate ML prediction (replace with actual model later)
+    import random
+    score = random.randint(20, 90)
+    if score > 70:
+        level = "High"
+    elif score > 40:
+        level = "Moderate"
+    else:
+        level = "Low"
+    
+    db_prediction = Prediction(
+        user_id=current_user.id,
+        text=prediction.text,
+        score=score,
+        level=level,
+        module=prediction.module
+    )
+    db.add(db_prediction)
+    db.commit()
+    db.refresh(db_prediction)
+    
+    return db_prediction
+
+@app.get("/api/predictions", response_model=List[PredictionResponse])
+def get_predictions(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    predictions = db.query(Prediction).filter(
+        Prediction.user_id == current_user.id
+    ).order_by(Prediction.created_at.desc()).all()
+    return predictions
 
 # ===== ADMIN AUTH ROUTES =====
 
@@ -278,3 +460,50 @@ def get_admin_stats(
         recent_users=user_list,
         recent_predictions=pred_list
     )
+
+# ===== NOTIFICATION PREFERENCES ROUTES =====
+
+@app.get("/api/notification-preferences", response_model=NotificationPreferences)
+def get_notification_preferences(
+    current_user: User = Depends(get_current_user)
+):
+    # Return preferences with defaults if they don't exist
+    if current_user.notification_preferences is None:
+        return {
+            "email_notifications": True,
+            "analysis_reminders": True,
+            "weekly_reports": False
+        }
+    return current_user.notification_preferences
+
+
+@app.put("/api/notification-preferences")
+def update_notification_preferences(
+    preferences: NotificationPreferences,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Update preferences in database
+    current_user.notification_preferences = preferences.model_dump()
+    db.commit()
+    db.refresh(current_user)
+    
+    return {
+        "message": "Notification preferences updated successfully",
+        "preferences": current_user.notification_preferences
+    }
+
+# ===== DELETE ACCOUNT ROUTE =====
+@app.delete("/api/profile")
+def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Delete all predictions associated with the user
+    db.query(Prediction).filter(Prediction.user_id == current_user.id).delete()
+    
+    # Delete the user
+    db.delete(current_user)
+    db.commit()
+    
+    return {"message": "Account deleted successfully"}

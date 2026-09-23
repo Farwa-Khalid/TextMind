@@ -29,8 +29,13 @@ const handleHowItWorksClick = (e) => {
     <nav className="bg-white border-b border-gray-200 px-6 py-4 fixed top-0 left-0 right-0 z-50 shadow-sm">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
        {/* Logo */}
-<Link to="/" className="text-2xl font-extrabold text-primary-600">
-  NeuroPredict
+{/* ===== LOGO WITH IMAGE ===== */}
+<Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+  <img 
+    src="/src/assets/logo.png" 
+    alt="TextMind Logo" 
+    className="w-24 h-auto object-contain"
+  />
 </Link>
 
         {/* Navigation Links */}
@@ -39,14 +44,14 @@ const handleHowItWorksClick = (e) => {
             to="/features" 
             className="text-gray-600 hover:text-primary-600 hover:underline hover:font-semibold underline-offset-4 transition-all"
           >
-            Features
+                   Features
           </Link>
           <a 
   href="#how-it-works" 
   onClick={handleHowItWorksClick}
   className="text-gray-600 hover:text-primary-600 hover:underline hover:font-semibold underline-offset-4 transition-all duration-200"
 >
-  How It Works
+              How It Works
 </a>
           
           {/* About Dropdown */}

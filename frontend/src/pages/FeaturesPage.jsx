@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 
+const featuresBg = new URL('../assets/features-bg.jpg', import.meta.url).href;
+
 const FeaturesPage = () => {
   const features = [
     {
@@ -52,17 +54,39 @@ const FeaturesPage = () => {
     },
   ];
 
+  const colorMap = {
+    red:     'bg-red-100 group-hover:bg-red-200',
+    blue:    'bg-blue-100 group-hover:bg-blue-200',
+    purple:  'bg-purple-100 group-hover:bg-purple-200',
+    primary: 'bg-primary-100 group-hover:bg-primary-200',
+    green:   'bg-green-100 group-hover:bg-green-200',
+    yellow:  'bg-yellow-100 group-hover:bg-yellow-200',
+    indigo:  'bg-indigo-100 group-hover:bg-indigo-200',
+    gray:    'bg-gray-100 group-hover:bg-gray-200',
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
-      <div className="max-w-7xl mx-auto px-6 py-20 pt-32">
-        
+    <div className="relative min-h-screen">
+
+      {/* ===== BACKGROUND IMAGE (now clearly visible) ===== */}
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.45] z-0"
+        style={{ backgroundImage: `url(${featuresBg})` }}
+      />
+
+      {/* ===== LIGHTER WASH (so the image shows through) ===== */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary-50/60 via-white/65 to-secondary-50/55 z-0" />
+
+      {/* ===== CONTENT ===== */}
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-20 pt-32">
+
         {/* ===== PAGE HEADER ===== */}
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900">
             Features
           </h1>
           <p className="text-lg text-gray-500 mt-4 max-w-2xl mx-auto">
-            Explore the powerful tools and capabilities of NeuroPredict for text-based personality and emotion analysis.
+            Explore the powerful tools and capabilities of TextMind for text-based personality and emotion analysis.
           </p>
         </div>
 
@@ -73,7 +97,7 @@ const FeaturesPage = () => {
               key={index}
               className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all hover:border-primary-200 group"
             >
-              <div className={`w-12 h-12 bg-${feature.color}-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-${feature.color}-200 transition-colors`}>
+              <div className={`w-12 h-12 ${colorMap[feature.color]} rounded-xl flex items-center justify-center mb-4 transition-colors`}>
                 <span className="text-2xl">{feature.icon}</span>
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
@@ -83,10 +107,12 @@ const FeaturesPage = () => {
         </div>
 
         {/* ===== CTA SECTION ===== */}
-        <div className="mt-16 text-center bg-primary-600 rounded-3xl p-10 text-white">
-          <h2 className="text-2xl font-bold">Ready to Get Started?</h2>
+        <div className="mt-16 text-center bg-primary-600 rounded-3xl p-10 text-white shadow-xl">
+          <h2 className="text-2xl font-bold">
+            Ready to Get Started?
+          </h2>
           <p className="text-primary-100 mt-2 max-w-xl mx-auto">
-            Join NeuroPredict today and start analyzing text with AI-powered insights.
+            Join TextMind today and start analyzing text with AI-powered insights.
           </p>
           <Link
             to="/signup"

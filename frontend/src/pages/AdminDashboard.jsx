@@ -1,29 +1,60 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { 
-  UsersIcon, 
-  ChartBarIcon, 
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import {
+  UsersIcon,
+  ChartBarIcon,
   DocumentTextIcon,
   ArrowRightOnRectangleIcon,
   UserGroupIcon,
   TrashIcon,
   PencilIcon,
-  EyeIcon,
-  PlusCircleIcon,
-  MagnifyingGlassIcon
+  MagnifyingGlassIcon,
+  Bars3Icon,
+  XMarkIcon,
+  HomeIcon,
+  Cog6ToothIcon,
+  CheckCircleIcon,
+  ExclamationCircleIcon,
+  ChevronUpIcon,
+  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 
+const API_BASE = 'http://127.0.0.1:8000/api';
+const ITEMS_PER_PAGE = 10;
+
 const AdminDashboard = () => {
+  // ===== DATA =====
   const [stats, setStats] = useState({ total_users: 0, total_predictions: 0, total_admins: 0 });
   const [users, setUsers] = useState([]);
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // ===== EDIT =====
   const [editingUser, setEditingUser] = useState(null);
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
-  const [showDeleteModal, setShowDeleteModal] = useState(null);
+
+  // ===== DELETE =====
+  const [userToDelete, setUserToDelete] = useState(null);
+
+  // ===== SEARCH / SORT / PAGINATION =====
   const [searchTerm, setSearchTerm] = useState('');
+  const [userSort, setUserSort] = useState({ key: 'created_at', dir: 'desc' });
+  const [predSort, setPredSort] = useState({ key: 'created_at', dir: 'desc' });
+  const [userPage, setUserPage] = useState(0);
+  const [predPage, setPredPage] = useState(0);
+
+  // ===== SELECTION =====
+  const [selectedUsers, setSelectedUsers] = useState(new Set());
+
+  // ===== UI =====
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [toasts, setToasts] = useState([]);
+
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // ===== EFFECTS =====
 
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
@@ -32,21 +63,38 @@ const AdminDashboard = () => {
       return;
     }
     fetchDashboardData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // ===== HELPERS =====
+
+  const showToast = (message, type = 'success') => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3500);
+  };
+
+  const getAuthHeaders = () => ({
+    Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+  });
+
+  // ===== API =====
 
   const fetchDashboardData = async () => {
     try {
-      const token = localStorage.getItem('adminToken');
-      
-      const statsRes = await fetch('http://127.0.0.1:8000/api/admin/stats', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (statsRes.ok) {
-        const data = await statsRes.json();
+      const res = await fetch(`${API_BASE}/admin/stats`, { headers: getAuthHeaders() });
+      if (res.ok) {
+        const data = await res.json();
         setStats({
           total_users: data.total_users || 0,
           total_predictions: data.total_predictions || 0,
-          total_admins: data.total_admins || 0
+          total_admins: data.total_admins || 0,
         });
         setUsers(data.recent_users || []);
         setPredictions(data.recent_predictions || []);
@@ -55,6 +103,7 @@ const AdminDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching data:', error);
+      showToast('Failed to load dashboard data', 'error');
     } finally {
       setLoading(false);
     }
@@ -62,38 +111,72 @@ const AdminDashboard = () => {
 
   const handleDeleteUser = async (userId) => {
     try {
-      const token = localStorage.getItem('adminToken');
-      const response = await fetch(`http://127.0.0.1:8000/api/admin/users/${userId}`, {
+      const res = await fetch(`${API_BASE}/admin/users/${userId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getAuthHeaders(),
       });
-      if (response.ok) {
-        setUsers(users.filter(u => u.id !== userId));
-        setStats({ ...stats, total_users: stats.total_users - 1 });
-        setShowDeleteModal(null);
+      if (res.ok) {
+        setUsers((prev) => prev.filter((u) => u.id !== userId));
+        setStats((s) => ({ ...s, total_users: s.total_users - 1 }));
+        setUserToDelete(null);
+        setSelectedUsers((prev) => {
+          const next = new Set(prev);
+          next.delete(userId);
+          return next;
+        });
+        showToast('User deleted successfully');
+      } else {
+        showToast('Failed to delete user', 'error');
       }
     } catch (error) {
       console.error('Error deleting user:', error);
+      showToast('Failed to delete user', 'error');
     }
   };
 
   const handleUpdateUser = async () => {
     try {
-      const token = localStorage.getItem('adminToken');
-      const response = await fetch(`http://127.0.0.1:8000/api/admin/users/${editingUser.id}`, {
+      const res = await fetch(`${API_BASE}/admin/users/${editingUser.id}`, {
         method: 'PUT',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          ...getAuthHeaders(),
         },
-        body: JSON.stringify({ name: editName, email: editEmail })
+        body: JSON.stringify({ name: editName, email: editEmail }),
       });
-      if (response.ok) {
+      if (res.ok) {
         setEditingUser(null);
+        showToast('User updated successfully');
         fetchDashboardData();
+      } else {
+        showToast('Failed to update user', 'error');
       }
     } catch (error) {
       console.error('Error updating user:', error);
+      showToast('Failed to update user', 'error');
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedUsers.size === 0) return;
+    if (!window.confirm(`Delete ${selectedUsers.size} user(s)? This cannot be undone.`)) return;
+    try {
+      await Promise.all(
+        Array.from(selectedUsers).map((id) =>
+          fetch(`${API_BASE}/admin/users/${id}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+          })
+        )
+      );
+      const count = selectedUsers.size;
+      setUsers((prev) => prev.filter((u) => !selectedUsers.has(u.id)));
+      setStats((s) => ({ ...s, total_users: s.total_users - count }));
+      setSelectedUsers(new Set());
+      showToast(`${count} user(s) deleted`);
+    } catch (error) {
+      console.error('Error bulk deleting users:', error);
+      showToast('Failed to delete some users', 'error');
     }
   };
 
@@ -102,14 +185,112 @@ const AdminDashboard = () => {
     navigate('/admin/login');
   };
 
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // ===== DERIVED DATA =====
+
+  const filteredUsers = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)
+    );
+  }, [users, searchTerm]);
+
+  const sortedUsers = useMemo(() => {
+    const arr = [...filteredUsers];
+    if (!userSort.key) return arr;
+    arr.sort((a, b) => {
+      const av = a[userSort.key];
+      const bv = b[userSort.key];
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (av < bv) return userSort.dir === 'asc' ? -1 : 1;
+      if (av > bv) return userSort.dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+    return arr;
+  }, [filteredUsers, userSort]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = userPage * ITEMS_PER_PAGE;
+    return sortedUsers.slice(start, start + ITEMS_PER_PAGE);
+  }, [sortedUsers, userPage]);
+
+  const totalUserPages = Math.max(1, Math.ceil(sortedUsers.length / ITEMS_PER_PAGE));
+
+  const sortedPredictions = useMemo(() => {
+    const arr = [...predictions];
+    if (!predSort.key) return arr;
+    arr.sort((a, b) => {
+      const av = a[predSort.key];
+      const bv = b[predSort.key];
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      if (av < bv) return predSort.dir === 'asc' ? -1 : 1;
+      if (av > bv) return predSort.dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+    return arr;
+  }, [predictions, predSort]);
+
+  const paginatedPredictions = useMemo(() => {
+    const start = predPage * ITEMS_PER_PAGE;
+    return sortedPredictions.slice(start, start + ITEMS_PER_PAGE);
+  }, [sortedPredictions, predPage]);
+
+  const totalPredPages = Math.max(1, Math.ceil(sortedPredictions.length / ITEMS_PER_PAGE));
+
+  // ===== SORT HANDLERS =====
+
+  const makeSortHandler = (setter) => (key) => {
+    setter((prev) => ({
+      key,
+      dir: prev.key === key && prev.dir === 'asc' ? 'desc' : 'asc',
+    }));
+  };
+  const handleUserSort = makeSortHandler(setUserSort);
+  const handlePredSort = makeSortHandler(setPredSort);
+
+  // ===== SELECTION =====
+
+  const toggleUserSelection = (id) => {
+    setSelectedUsers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllOnPage = () => {
+    const allSelected =
+      paginatedUsers.length > 0 && paginatedUsers.every((u) => selectedUsers.has(u.id));
+    setSelectedUsers((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        paginatedUsers.forEach((u) => next.delete(u.id));
+      } else {
+        paginatedUsers.forEach((u) => next.add(u.id));
+      }
+      return next;
+    });
+  };
+
+  // ===== NAV =====
+
+  const navItems = [
+    { to: '/admin/dashboard', label: 'Dashboard', icon: HomeIcon },
+    { to: '/admin/users', label: 'Users', icon: UsersIcon },
+    { to: '/admin/predictions', label: 'Predictions', icon: ChartBarIcon },
+    { to: '/admin/settings', label: 'Settings', icon: Cog6ToothIcon },
+  ];
+  const isActive = (path) => location.pathname === path;
+
+  // ===== LOADING =====
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-secondary-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
           <p className="mt-4 text-gray-500 font-medium">Loading dashboard...</p>
@@ -119,280 +300,422 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-primary-50/20">
+    <div className="min-h-screen bg-gray-50">
 
-      {/* Admin Navbar */}
+      {/* ===== TOP BAR ===== */}
+      <nav className="sticky top-0 z-40 bg-white border-b border-gray-200 h-16">
+        <div className="h-full px-4 md:px-6 flex items-center justify-between gap-4">
 
-      <nav className="bg-white/80 backdrop-blur-md border-b border-gray-200/50 px-6 py-4 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          {/* Left: hamburger + logo */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 text-gray-600 hover:text-gray-900 -ml-2"
+              aria-label="Open menu"
+            >
+              <Bars3Icon className="w-6 h-6" />
+            </button>
+
+            <Link
+              to="/admin/dashboard"
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
               <div className="w-10 h-10 bg-gradient-to-br from-primary-600 to-secondary-600 rounded-xl flex items-center justify-center">
-                <span className="text-white font-bold text-lg">
-                    N</span>
+                <span className="text-white font-bold text-lg">T</span>
               </div>
-              <span className="text-2xl font-extrabold text-primary-600">
-                                      NeuroPredict</span>
-              <span className="text-xs bg-primary-100 text-primary-700 px-3 py-1 rounded-full font-medium">Admin</span>
+              <span className="text-xl font-extrabold text-primary-600 hidden sm:inline">
+                TextMind
+              </span>
+              <span className="text-xs bg-primary-100 text-primary-700 px-3 py-1 rounded-full font-medium hidden sm:inline">
+                Admin
+              </span>
             </Link>
           </div>
-          <div className="flex items-center gap-6">
-            <Link to="/" className="text-gray-500 hover:text-primary-600 transition-colors text-sm flex items-center gap-1">
-              <span>←</span> 
-                                        Back to Site
-            </Link>
-            <Link to="/admin/users" className="text-gray-600 hover:text-primary-600 transition-colors text-sm font-medium">
-                                           All Users
+
+          {/* Right: back + logout */}
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="hidden md:flex items-center gap-1 text-gray-500 hover:text-primary-600 transition-colors text-sm"
+            >
+              <span>←</span> Back to Site
             </Link>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50 hover:border-red-300 transition-all"
+              className="flex items-center gap-2 px-3 md:px-4 py-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50 hover:border-red-300 transition-all text-sm"
             >
               <ArrowRightOnRectangleIcon className="w-4 h-4" />
-                                                Logout
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
       </nav>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      {/* ===== BODY ===== */}
+      <div className="flex">
 
-        {/* Stats Cards */}
+        {/* Mobile overlay */}
+        {mobileMenuOpen && (
+          <div
+            className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        )}
 
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-all hover:-translate-y-0.5">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-blue-50 rounded-xl">
-                <UsersIcon className="w-7 h-7 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500 font-medium">
-                                           Total Users</p>
-                <p className="text-3xl font-bold text-gray-900">{stats.total_users}</p>
-              </div>
+        {/* ===== SIDEBAR ===== */}
+        <aside
+          className={`
+            w-64 shrink-0 bg-white border-r border-gray-200 flex-col
+            fixed top-16 bottom-0 z-50
+            transition-transform duration-300
+            ${mobileMenuOpen ? 'flex translate-x-0' : 'hidden lg:flex'}
+            lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:translate-x-0
+          `}
+        >
+          <div className="p-4 flex-1 flex flex-col">
+            <div className="flex items-center justify-between mb-6 lg:hidden">
+              <span className="text-lg font-bold text-primary-600">Menu</span>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1 text-gray-500 hover:text-gray-700"
+                aria-label="Close menu"
+              >
+                <XMarkIcon className="w-5 h-5" />
+              </button>
             </div>
-            <div className="mt-3 flex items-center gap-2 text-xs text-gray-400">
-              <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                                            Active users
-            </div>
+
+            <nav className="space-y-1 flex-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all text-sm ${
+                      isActive(item.to)
+                        ? 'bg-primary-50 text-primary-600 font-medium'
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        {/* ===== MAIN ===== */}
+        <main className="flex-1 p-4 md:p-6 min-w-0">
+
+          {/* Page header */}
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+            <p className="text-sm text-gray-500 mt-1">
+              Overview of users and predictions across TextMind.
+            </p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-all hover:-translate-y-0.5">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-emerald-50 rounded-xl">
-                <DocumentTextIcon className="w-7 h-7 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500 font-medium">
-                                     Total Predictions</p>
-                <p className="text-3xl font-bold text-gray-900">{stats.total_predictions}</p>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-xs text-gray-400">
-              <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
-                                       Analyzed texts
-            </div>
+          {/* ===== STATS CARDS ===== */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+            <StatCard
+              icon={UsersIcon}
+              iconBg="bg-blue-50"
+              iconColor="text-blue-600"
+              label="Total Users"
+              value={stats.total_users}
+              footer="Active users"
+              dotColor="bg-green-500"
+            />
+            <StatCard
+              icon={DocumentTextIcon}
+              iconBg="bg-emerald-50"
+              iconColor="text-emerald-600"
+              label="Total Predictions"
+              value={stats.total_predictions}
+              footer="Analyzed texts"
+              dotColor="bg-blue-500"
+            />
+            <StatCard
+              icon={UserGroupIcon}
+              iconBg="bg-purple-50"
+              iconColor="text-purple-600"
+              label="Total Admins"
+              value={stats.total_admins}
+              footer="Administrators"
+              dotColor="bg-purple-500"
+            />
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-all hover:-translate-y-0.5">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-purple-50 rounded-xl">
-                <UserGroupIcon className="w-7 h-7 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500 font-medium">
-                                   Total Admins</p>
-                <p className="text-3xl font-bold text-gray-900">{stats.total_admins}</p>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-xs text-gray-400">
-              <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
-                   Administrators
-            </div>
-          </div>
-        </div>
-
-        {/* Search Bar */}
-
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-6">
-          <div className="flex items-center gap-3">
-            <MagnifyingGlassIcon className="w-5 h-5 text-gray-400" />
+          {/* ===== SEARCH BAR ===== */}
+          <div className="bg-white rounded-xl border border-gray-200 p-3 mb-4 flex items-center gap-3">
+            <MagnifyingGlassIcon className="w-5 h-5 text-gray-400 flex-shrink-0" />
             <input
               type="text"
               placeholder="Search users by name or email..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400"
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setUserPage(0);
+              }}
+              className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
             />
-            <span className="text-xs text-gray-400">{filteredUsers.length} users found</span>
-          </div>
-        </div>
-
-        {/* Users Table */}
-
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
-          <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-              <UsersIcon className="w-5 h-5 text-primary-600" />
-                       Recent Users
-            </h2>
-            <span className="text-xs bg-primary-50 text-primary-600 px-3 py-1 rounded-full font-medium">
-              {users.length} total
+            <span className="text-xs text-gray-400 whitespace-nowrap">
+              {filteredUsers.length} found
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Predictions</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredUsers.length === 0 ? (
+
+          {/* ===== BULK ACTIONS ===== */}
+          {selectedUsers.size > 0 && (
+            <div className="bg-primary-50 border border-primary-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-sm font-medium text-primary-700">
+                {selectedUsers.size} user{selectedUsers.size > 1 ? 's' : ''} selected
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedUsers(new Set())}
+                  className="text-sm px-3 py-1.5 text-gray-600 hover:text-gray-800 rounded-lg hover:bg-white/60 transition-colors"
+                >
+                  Clear
+                </button>
+                <button
+                  onClick={handleBulkDelete}
+                  className="text-sm px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-colors flex items-center gap-1.5"
+                >
+                  <TrashIcon className="w-4 h-4" />
+                  Delete Selected
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ===== USERS TABLE ===== */}
+          <div className="bg-white rounded-xl border border-gray-200 mb-6 overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
+              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+                <UsersIcon className="w-5 h-5 text-primary-600" />
+                Users
+              </h2>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full font-medium">
+                {filteredUsers.length} total
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <td colSpan="5" className="text-center py-12 text-gray-400">
-                      <div className="flex flex-col items-center gap-2">
-                        <UsersIcon className="w-8 h-8 text-gray-300" />
-                        <p className="font-medium">
-                               No users found</p>
-                        <p className="text-sm">
-                               Users will appear here after they sign up</p>
-                      </div>
-                    </td>
+                    <th className="w-10 py-3 px-4">
+                      <input
+                        type="checkbox"
+                        checked={
+                          paginatedUsers.length > 0 &&
+                          paginatedUsers.every((u) => selectedUsers.has(u.id))
+                        }
+                        onChange={toggleAllOnPage}
+                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      />
+                    </th>
+                    <SortHeader label="User" sortKey="name" current={userSort} onSort={handleUserSort} />
+                    <SortHeader label="Email" sortKey="email" current={userSort} onSort={handleUserSort} />
+                    <SortHeader label="Joined" sortKey="created_at" current={userSort} onSort={handleUserSort} />
+                    <SortHeader label="Predictions" sortKey="prediction_count" current={userSort} onSort={handleUserSort} />
+                    <th className="text-left py-3 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
-                ) : (
-                  filteredUsers.map((user) => (
-                    <tr key={user.id} className="hover:bg-primary-50/30 transition-colors">
-                      <td className="py-3 px-6">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 flex items-center justify-center text-white text-xs font-bold">
-                            {user.name.charAt(0).toUpperCase()}
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {paginatedUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="text-center py-12 text-gray-400">
+                        <UsersIcon className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                        <p className="font-medium">No users found</p>
+                        <p className="text-sm">
+                          {searchTerm ? 'Try a different search term' : 'Users will appear here after they sign up'}
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedUsers.map((user) => (
+                      <tr key={user.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="py-3 px-4">
+                          <input
+                            type="checkbox"
+                            checked={selectedUsers.has(user.id)}
+                            onChange={() => toggleUserSelection(user.id)}
+                            className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                              {user.name?.charAt(0).toUpperCase() || '?'}
+                            </div>
+                            <span className="font-medium text-gray-900">{user.name}</span>
                           </div>
-                          <span className="font-medium text-gray-900">{user.name}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-6 text-gray-500">{user.email}</td>
-                      <td className="py-3 px-6 text-gray-500">{new Date(user.created_at).toLocaleDateString()}</td>
-                      <td className="py-3 px-6">
-                        <span className="inline-block bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-xs font-medium">
-                          {user.prediction_count || 0}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => {
-                              setEditingUser(user);
-                              setEditName(user.name);
-                              setEditEmail(user.email);
-                            }}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Edit User"
-                          >
-                            <PencilIcon className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setShowDeleteModal(user.id)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete User"
-                          >
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                        </td>
+                        <td className="py-3 px-4 text-gray-500">{user.email}</td>
+                        <td className="py-3 px-4 text-gray-500">
+                          {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="inline-block bg-primary-50 text-primary-700 px-2.5 py-1 rounded-full text-xs font-medium">
+                            {user.prediction_count || 0}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                setEditingUser(user);
+                                setEditName(user.name);
+                                setEditEmail(user.email);
+                              }}
+                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="Edit user"
+                            >
+                              <PencilIcon className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => setUserToDelete(user)}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Delete user"
+                            >
+                              <TrashIcon className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-        {/* Predictions Table */}
-
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-              <ChartBarIcon className="w-5 h-5 text-primary-600" />
-                      Recent Predictions
-            </h2>
+            {sortedUsers.length > 0 && (
+              <Pagination
+                page={userPage}
+                totalPages={totalUserPages}
+                totalItems={sortedUsers.length}
+                onPrev={() => setUserPage((p) => Math.max(0, p - 1))}
+                onNext={() => setUserPage((p) => Math.min(totalUserPages - 1, p + 1))}
+                onPage={(p) => setUserPage(p)}
+              />
+            )}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Module</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Level</th>
-                  <th className="text-left py-3 px-6 text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {predictions.length === 0 ? (
+
+          {/* ===== PREDICTIONS TABLE ===== */}
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
+              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+                <ChartBarIcon className="w-5 h-5 text-primary-600" />
+                Predictions
+              </h2>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full font-medium">
+                {predictions.length} total
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <td colSpan="5" className="text-center py-12 text-gray-400">
-                      <div className="flex flex-col items-center gap-2">
-                        <DocumentTextIcon className="w-8 h-8 text-gray-300" />
-                        <p className="font-medium">
-                                 No predictions yet</p>
-                        <p className="text-sm">
-                               Predictions will appear here after users run analyses</p>
-                      </div>
-                    </td>
+                    <SortHeader label="User" sortKey="user_name" current={predSort} onSort={handlePredSort} />
+                    <SortHeader label="Module" sortKey="module" current={predSort} onSort={handlePredSort} />
+                    <SortHeader label="Score" sortKey="score" current={predSort} onSort={handlePredSort} />
+                    <SortHeader label="Level" sortKey="level" current={predSort} onSort={handlePredSort} />
+                    <SortHeader label="Date" sortKey="created_at" current={predSort} onSort={handlePredSort} />
                   </tr>
-                ) : (
-                  predictions.map((pred) => (
-                    <tr key={pred.id} className="hover:bg-primary-50/30 transition-colors">
-                      <td className="py-3 px-6 font-medium text-gray-900">{pred.user_name}</td>
-                      <td className="py-3 px-6">
-                        <span className={`capitalize px-3 py-1 rounded-full text-xs font-medium ${
-                          pred.module === 'emotion' ? 'bg-red-50 text-red-600' :
-                          pred.module === 'sentiment' ? 'bg-blue-50 text-blue-600' :
-                          pred.module === 'toxicity' ? 'bg-purple-50 text-purple-600' :
-                          'bg-primary-50 text-primary-600'
-                        }`}>
-                          {pred.module}
-                        </span>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {paginatedPredictions.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="text-center py-12 text-gray-400">
+                        <DocumentTextIcon className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                        <p className="font-medium">No predictions yet</p>
+                        <p className="text-sm">
+                          Predictions will appear here after users run analyses
+                        </p>
                       </td>
-                      <td className="py-3 px-6 font-semibold text-gray-900">{pred.score}%</td>
-                      <td className="py-3 px-6">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          pred.level === 'High' ? 'bg-red-100 text-red-700' :
-                          pred.level === 'Moderate' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-green-100 text-green-700'
-                        }`}>
-                          {pred.level}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6 text-gray-500">{new Date(pred.created_at).toLocaleDateString()}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    paginatedPredictions.map((pred) => (
+                      <tr key={pred.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="py-3 px-4 font-medium text-gray-900">{pred.user_name}</td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`capitalize px-2.5 py-1 rounded-full text-xs font-medium ${
+                              pred.module === 'emotion'
+                                ? 'bg-red-50 text-red-600'
+                                : pred.module === 'sentiment'
+                                ? 'bg-blue-50 text-blue-600'
+                                : pred.module === 'toxicity'
+                                ? 'bg-purple-50 text-purple-600'
+                                : 'bg-primary-50 text-primary-600'
+                            }`}
+                          >
+                            {pred.module}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-gray-900">{pred.score}%</td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                              pred.level === 'High'
+                                ? 'bg-red-100 text-red-700'
+                                : pred.level === 'Moderate'
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : 'bg-green-100 text-green-700'
+                            }`}
+                          >
+                            {pred.level}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-gray-500">
+                          {pred.created_at ? new Date(pred.created_at).toLocaleDateString() : '—'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {sortedPredictions.length > 0 && (
+              <Pagination
+                page={predPage}
+                totalPages={totalPredPages}
+                totalItems={sortedPredictions.length}
+                onPrev={() => setPredPage((p) => Math.max(0, p - 1))}
+                onNext={() => setPredPage((p) => Math.min(totalPredPages - 1, p + 1))}
+                onPage={(p) => setPredPage(p)}
+              />
+            )}
           </div>
-        </div>
+
+        </main>
       </div>
 
-      {/* Edit Modal */}
-
+      {/* ===== EDIT MODAL ===== */}
       {editingUser && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl animate-in fade-in zoom-in">
+          <div className="bg-white rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 bg-primary-100 rounded-lg">
                 <PencilIcon className="w-5 h-5 text-primary-600" />
               </div>
-              <h2 className="text-xl font-bold text-gray-900">Edit User</h2>
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">Edit User</h2>
+                <p className="text-sm text-gray-500">Editing {editingUser.name}</p>
+              </div>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Full Name
+                </label>
                 <input
                   type="text"
                   value={editName}
@@ -403,7 +726,8 @@ const AdminDashboard = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Email Address</label>
+                  Email Address
+                </label>
                 <input
                   type="email"
                   value={editEmail}
@@ -417,7 +741,7 @@ const AdminDashboard = () => {
                   onClick={handleUpdateUser}
                   className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all"
                 >
-                         Update User
+                  Save Changes
                 </button>
                 <button
                   onClick={() => setEditingUser(null)}
@@ -431,29 +755,31 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Delete Modal */}
-      
-      {showDeleteModal && (
+      {/* ===== DELETE MODAL ===== */}
+      {userToDelete && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl animate-in fade-in zoom-in">
+          <div className="bg-white rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 bg-red-100 rounded-lg">
                 <TrashIcon className="w-5 h-5 text-red-600" />
               </div>
-              <h2 className="text-xl font-bold text-gray-900">
-                       Delete User</h2>
+              <h2 className="text-lg font-bold text-gray-900">Delete User</h2>
             </div>
             <p className="text-gray-600 mb-6">
-                 Are you sure you want to delete this user? This action cannot be undone.</p>
+              Are you sure you want to delete{' '}
+              <span className="font-semibold text-gray-900">{userToDelete.name}</span>{' '}
+              <span className="text-gray-400">({userToDelete.email})</span>? This action
+              cannot be undone.
+            </p>
             <div className="flex gap-3">
               <button
-                onClick={() => handleDeleteUser(showDeleteModal)}
+                onClick={() => handleDeleteUser(userToDelete.id)}
                 className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all"
               >
-                Delete
+                Delete User
               </button>
               <button
-                onClick={() => setShowDeleteModal(null)}
+                onClick={() => setUserToDelete(null)}
                 className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-all"
               >
                 Cancel
@@ -462,6 +788,124 @@ const AdminDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* ===== TOASTS ===== */}
+      <div className="fixed bottom-4 right-4 z-[100] space-y-2 pointer-events-none">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium min-w-[240px] ${
+              toast.type === 'error'
+                ? 'bg-red-50/95 border-red-200 text-red-700'
+                : 'bg-white/95 border-gray-200 text-gray-800'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <ExclamationCircleIcon className="w-5 h-5 text-red-500 flex-shrink-0" />
+            ) : (
+              <CheckCircleIcon className="w-5 h-5 text-green-500 flex-shrink-0" />
+            )}
+            <span>{toast.message}</span>
+          </div>
+        ))}
+      </div>
+
+    </div>
+  );
+};
+
+// ===== SUB-COMPONENTS =====
+
+const StatCard = ({ icon: Icon, iconBg, iconColor, label, value, footer, dotColor }) => (
+  <div className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-all">
+    <div className="flex items-center gap-4">
+      <div className={`p-3 ${iconBg} rounded-xl`}>
+        <Icon className={`w-6 h-6 ${iconColor}`} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs text-gray-500 font-medium">{label}</p>
+        <p className="text-2xl font-bold text-gray-900 leading-tight">{value}</p>
+      </div>
+    </div>
+    <div className="mt-3 flex items-center gap-2 text-xs text-gray-400">
+      <span className={`w-2 h-2 ${dotColor} rounded-full`}></span>
+      {footer}
+    </div>
+  </div>
+);
+
+const SortHeader = ({ label, sortKey, current, onSort }) => {
+  const isActive = current.key === sortKey;
+  return (
+    <th className="text-left py-3 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider select-none">
+      <button
+        onClick={() => onSort(sortKey)}
+        className="flex items-center gap-1 hover:text-gray-700 transition-colors"
+      >
+        {label}
+        <span className="flex flex-col -space-y-1">
+          <ChevronUpIcon
+            className={`w-3 h-3 ${
+              isActive && current.dir === 'asc' ? 'text-primary-600' : 'text-gray-300'
+            }`}
+          />
+          <ChevronDownIcon
+            className={`w-3 h-3 ${
+              isActive && current.dir === 'desc' ? 'text-primary-600' : 'text-gray-300'
+            }`}
+          />
+        </span>
+      </button>
+    </th>
+  );
+};
+
+const Pagination = ({ page, totalPages, totalItems, onPrev, onNext, onPage }) => {
+  const start = page * ITEMS_PER_PAGE + 1;
+  const end = Math.min((page + 1) * ITEMS_PER_PAGE, totalItems);
+
+  const pages = [];
+  const maxButtons = 5;
+  let startPage = Math.max(0, page - Math.floor(maxButtons / 2));
+  const endPage = Math.min(totalPages - 1, startPage + maxButtons - 1);
+  if (endPage - startPage < maxButtons - 1) {
+    startPage = Math.max(0, endPage - maxButtons + 1);
+  }
+  for (let i = startPage; i <= endPage; i++) pages.push(i);
+
+  return (
+    <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between gap-4 flex-wrap">
+      <span className="text-xs text-gray-500">
+        Showing <span className="font-medium text-gray-700">{start}–{end}</span> of{' '}
+        <span className="font-medium text-gray-700">{totalItems}</span>
+      </span>
+      <div className="flex items-center gap-1">
+        <button
+          onClick={onPrev}
+          disabled={page === 0}
+          className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          Prev
+        </button>
+        {pages.map((p) => (
+          <button
+            key={p}
+            onClick={() => onPage(p)}
+            className={`min-w-[32px] px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+              p === page ? 'bg-primary-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            {p + 1}
+          </button>
+        ))}
+        <button
+          onClick={onNext}
+          disabled={page >= totalPages - 1}
+          className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 };

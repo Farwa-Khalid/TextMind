@@ -33,6 +33,7 @@ const doughnutCenterText = {
   id: 'doughnutCenterText',
 
   afterDraw(chart) {
+    if (chart.config.type !== 'doughnut') return;
     const { ctx } = chart;
 
     if (!chart.data.datasets.length) return;
@@ -78,7 +79,7 @@ ChartJS.register(
   PointElement,
   LineElement,
   Filler,
-  doughnutCenterText
+ 
 );
 
 const InsightsPage = () => {
@@ -356,6 +357,7 @@ const InsightsPage = () => {
   const barOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  layout: { padding: { bottom: 4 } },
 
   plugins: {
     legend: {
@@ -396,6 +398,7 @@ const InsightsPage = () => {
 
     y: {
       beginAtZero: true,
+      suggestedMax: 3, 
 
       ticks: {
         precision: 0,
@@ -803,7 +806,7 @@ const InsightsPage = () => {
             </div>
             <div className="h-64">
               {hasData ? (
-                <Doughnut data={pieData} options={pieOptions} />
+                <Doughnut data={pieData} options={pieOptions} plugins={[doughnutCenterText]}/>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-gray-400">
                   <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3">

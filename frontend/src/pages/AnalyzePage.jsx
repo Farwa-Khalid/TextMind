@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { 
-  ArrowLeftIcon, 
-  DocumentArrowUpIcon,
-  ChatBubbleLeftRightIcon
+import {
+  ArrowLeftIcon,
+  ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
+import api from '../services/api';
 
 const AnalyzePage = () => {
   const { module } = useParams();
   const [textInput, setTextInput] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [file, setFile] = useState(null);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
 
   const moduleConfig = {
     emotion: {
@@ -39,26 +40,33 @@ const AnalyzePage = () => {
       icon: '🧠',
       color: 'primary',
       description: 'Analyze personality traits from text',
-      inputMethods: ['text', 'zip', 'chatbot'],
-    }
+      inputMethods: ['text', 'chatbot'],
+    },
   };
 
   const config = moduleConfig[module] || moduleConfig.neuroticism;
+  const isNeuroticism = module === 'neuroticism' || !module;
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     if (!textInput.trim()) return;
     setIsAnalyzing(true);
-    // Simulate loading — no results
-    setTimeout(() => {
-      setIsAnalyzing(false);
-    }, 1500);
-  };
+    setError('');
+    setResult(null);
 
-  const handleFileUpload = (e) => {
-    const uploadedFile = e.target.files[0];
-    if (uploadedFile) {
-      setFile(uploadedFile);
-      console.log('File uploaded:', uploadedFile.name);
+    try {
+      if (isNeuroticism) {
+        const res = await api.post('/ml/analyze', { text: textInput });
+        setResult(res.data.neuroticism);
+      } else {
+        setError(`${config.title} is coming soon. Try Neuroticism for now.`);
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          'Analysis failed. Please try again.'
+      );
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -66,10 +74,17 @@ const AnalyzePage = () => {
     window.location.href = '/chat?module=neuroticism';
   };
 
+  const getResultColor = () => {
+    if (!result) return '';
+    return result.prediction === 'Neurotic'
+      ? 'bg-red-50 border-red-200 text-red-700'
+      : 'bg-green-50 border-green-200 text-green-700';
+  };
+
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
       <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
-        
+
         {/* HEADER */}
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -84,12 +99,11 @@ const AnalyzePage = () => {
               <p className="text-sm text-gray-500">{config.description}</p>
             </div>
           </div>
-        
         </div>
 
         {/* CONTENT */}
         <div className="p-6">
-          
+
           {/* TEXT INPUT */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -107,35 +121,24 @@ const AnalyzePage = () => {
             </p>
           </div>
 
-          {/* EXTRA INPUT METHODS (Only for Neuroticism) */}
-          {config.inputMethods.includes('zip') && (
-            <div className="grid md:grid-cols-2 gap-4 mb-4">
-              <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-primary-400 transition-colors cursor-pointer">
-                <DocumentArrowUpIcon className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-                <p className="text-sm text-gray-600">Upload ZIP file</p>
-                <p className="text-xs text-gray-400">Upload tweets archive</p>
-                <label className="inline-block mt-2 px-4 py-1.5 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 transition-all cursor-pointer">
-                  Browse Files
-                  <input type="file" accept=".zip" className="hidden" onChange={handleFileUpload} />
-                </label>
-                {file && <p className="text-xs text-green-600 mt-2">✅ {file.name}</p>}
-              </div>
-
-              <div 
-                onClick={handleChatbotClick}
-                className="border-2 border-gray-300 rounded-xl p-6 text-center hover:border-primary-400 hover:bg-primary-50 transition-all cursor-pointer"
-              >
-                <ChatBubbleLeftRightIcon className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-                <p className="text-sm text-gray-600">Chat with AI</p>
-                <p className="text-xs text-gray-400">Collect data through conversation</p>
-                <span className="inline-block mt-2 px-4 py-1.5 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 transition-all">
-                  Start Chat →
-                </span>
-              </div>
+          {/* ALTERNATIVE INPUT: CHATBOT (Neuroticism only) */}
+          {config.inputMethods.includes('chatbot') && (
+            <div
+              onClick={handleChatbotClick}
+              className="border-2 border-gray-300 rounded-xl p-6 text-center hover:border-primary-400 hover:bg-primary-50 transition-all cursor-pointer mb-4"
+            >
+              <ChatBubbleLeftRightIcon className="w-10 h-10 text-gray-400 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">Chat with AI</p>
+              <p className="text-xs text-gray-400">
+                Answer questions conversationally instead of typing one block of text
+              </p>
+              <span className="inline-block mt-2 px-4 py-1.5 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 transition-all">
+                Start Chat →
+              </span>
             </div>
           )}
 
-          {/* ANALYZE BUTTON — UI Only */}
+          {/* ANALYZE BUTTON */}
           <button
             onClick={handleAnalyze}
             disabled={isAnalyzing || !textInput.trim()}
@@ -151,8 +154,48 @@ const AnalyzePage = () => {
             )}
           </button>
 
-          {/* FUTURE RESULTS PLACEHOLDER */}
-          
+          {/* ERROR */}
+          {error && (
+            <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+              {error}
+            </div>
+          )}
+
+          {/* RESULT */}
+          {result && (
+            <div className={`mt-6 p-5 rounded-2xl border ${getResultColor()}`}>
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-3xl">
+                  {result.prediction === 'Neurotic' ? '🧠' : '😌'}
+                </span>
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider opacity-70">
+                    Prediction
+                  </p>
+                  <p className="text-xl font-bold">{result.prediction}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 mt-4 text-sm">
+                <div className="bg-white/60 rounded-lg p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-1">Confidence</p>
+                  <p className="font-bold text-lg">{result.confidence}%</p>
+                </div>
+                <div className="bg-white/60 rounded-lg p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-1">Neurotic</p>
+                  <p className="font-bold text-lg">{result.neurotic_probability}%</p>
+                </div>
+                <div className="bg-white/60 rounded-lg p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-1">Non-Neurotic</p>
+                  <p className="font-bold text-lg">{result.non_neurotic_probability}%</p>
+                </div>
+              </div>
+
+              <p className="text-xs mt-4 opacity-70">
+                This is an AI prediction, not a clinical diagnosis.
+              </p>
+            </div>
+          )}
 
         </div>
       </div>

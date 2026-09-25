@@ -1,3 +1,4 @@
+import httpx
 import os
 from dotenv import load_dotenv
 load_dotenv()
@@ -238,6 +239,52 @@ def reset_password(
 
     print(f"✅ Password reset for {user.email}")
     return {"message": "Password reset successfully."}
+
+# ===== ML SERVICE PROXY =====
+ML_SERVICE_URL = "http://127.0.0.1:5000"
+ML_TIMEOUT = 120.0  # ML models can take a while on first call
+
+
+@app.post("/api/ml/analyze")
+async def proxy_ml_analyze(payload: dict):
+    """Forward neuroticism analysis to the ML service."""
+    async with httpx.AsyncClient(timeout=ML_TIMEOUT) as client:
+        try:
+            r = await client.post(f"{ML_SERVICE_URL}/api/analyze", json=payload)
+            r.raise_for_status()
+            return r.json()
+        except httpx.RequestError as e:
+            raise HTTPException(status_code=502, detail=f"ML service unavailable: {str(e)}")
+        except httpx.HTTPStatusError as e:
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+
+
+@app.post("/api/ml/chatbot/start")
+async def proxy_ml_chatbot_start():
+    """Start a new chatbot conversation on the ML service."""
+    async with httpx.AsyncClient(timeout=ML_TIMEOUT) as client:
+        try:
+            r = await client.post(f"{ML_SERVICE_URL}/api/chatbot/start", json={})
+            r.raise_for_status()
+            return r.json()
+        except httpx.RequestError as e:
+            raise HTTPException(status_code=502, detail=f"ML service unavailable: {str(e)}")
+        except httpx.HTTPStatusError as e:
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+
+
+@app.post("/api/ml/chatbot/message")
+async def proxy_ml_chatbot_message(payload: dict):
+    """Send a chatbot message through to the ML service."""
+    async with httpx.AsyncClient(timeout=ML_TIMEOUT) as client:
+        try:
+            r = await client.post(f"{ML_SERVICE_URL}/api/chatbot/message", json=payload)
+            r.raise_for_status()
+            return r.json()
+        except httpx.RequestError as e:
+            raise HTTPException(status_code=502, detail=f"ML service unavailable: {str(e)}")
+        except httpx.HTTPStatusError as e:
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
 
 @app.on_event("startup")
 def startup_event():

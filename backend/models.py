@@ -12,10 +12,14 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    # ✅ NEW: Google OAuth identifier (null for email/password users)
+    #  Google OAuth identifier (null for email/password users)
     google_id = Column(String(255), unique=True, nullable=True, index=True)
+
+      #  password reset
+    reset_token = Column(String(255), nullable=True, index=True)
+    reset_token_expires = Column(DateTime, nullable=True)
     
-    # ✅ NEW: Store notification preferences as JSON
+    #  Store notification preferences as JSON
     notification_preferences = Column(JSON, default={
         "email_notifications": True,
         "analysis_reminders": True,

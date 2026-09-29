@@ -72,7 +72,7 @@ const Dashboard = () => {
     <div className="flex min-h-[80vh] bg-gray-50">
 
       {/* ===== SIDEBAR ===== */}
-      <div className="w-64 bg-white border-r border-gray-200 p-4 flex flex-col fixed top-16 bottom-0">
+      <div className="w-64 bg-white border-r border-gray-200 p-4 flex flex-col fixed top-0 bottom-0">
         {/* Logo */}
         <div className="flex items-center gap-2 px-2 py-4 mb-6">
           <span className="text-xl font-bold text-primary-600">TextMind</span>

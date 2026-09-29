@@ -529,7 +529,7 @@ const InsightsPage = () => {
           <img 
     src="/src/assets/logo.png" 
     alt="TextMind Logo" 
-    className="w-24 h-auto object-contain"
+    className="w-8 h-auto object-contain"
   />
         </div>
 

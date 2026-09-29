@@ -11,27 +11,32 @@ const FAQPage = () => {
     {
       icon: '🧠',
       question: 'What is Neuroticism?',
-      answer: 'Neuroticism is a personality trait characterized by emotional reactivity, anxiety, and sensitivity to stress. It is one of the Big Five personality traits (OCEAN model).'
+      answer:
+        'Neuroticism is a personality trait characterized by emotional reactivity, anxiety, and sensitivity to stress. It is one of the Big Five personality traits (OCEAN model).',
     },
     {
       icon: '⚙️',
       question: 'How does TextMind work?',
-      answer: 'TextMind uses Natural Language Processing (NLP) and Machine Learning to analyze text patterns and predict neuroticism scores on a scale of 0-100%.'
+      answer:
+        'TextMind uses Natural Language Processing (NLP) and Machine Learning to analyze text patterns and predict neuroticism scores on a scale of 0-100%.',
     },
     {
       icon: '📤',
       question: 'What input methods are supported?',
-      answer: 'You can upload CSV/ZIP files, paste text manually, or interact with our AI chatbot assistant for analysis.'
+      answer:
+        'You can  paste text manually or write down your statements, or interact with our AI chatbot assistant for analysis.',
     },
     {
       icon: '🔒',
       question: 'Is my data private?',
-      answer: 'Yes! We prioritize your privacy. All data is securely stored and only used for analysis within your account.'
+      answer:
+        'Yes! We prioritize your privacy. All data is securely stored and only used for analysis within your account.',
     },
     {
       icon: '⚠️',
       question: 'Can I use TextMind for clinical diagnosis?',
-      answer: 'No. TextMind is designed for self-awareness and educational purposes only. It should not be used as a substitute for professional medical advice or diagnosis.'
+      answer:
+        'No. TextMind is designed for self-awareness and educational purposes only. It should not be used as a substitute for professional medical advice or diagnosis.',
     },
   ];
 
@@ -98,7 +103,10 @@ const FAQPage = () => {
         <div className="mt-12 text-center">
           <p className="text-gray-500">
             Still have questions?{' '}
-            <Link to="/contact" className="text-primary-600 hover:text-primary-700 hover:underline font-medium">
+            <Link
+              to="/contact"
+              className="text-primary-600 hover:text-primary-700 hover:underline font-medium"
+            >
               Contact us
             </Link>
           </p>

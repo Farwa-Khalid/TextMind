@@ -21,6 +21,9 @@ import AdminUsers from './pages/AdminUsers';
 import SettingsPage from './pages/SettingsPage';
 import InsightsPage from './pages/InsightsPage';
 import MyAnalysesPage from './pages/MyAnalysesPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsOfServicePage from './pages/TermsOfServicePage';
+import CookiePolicyPage from './pages/CookiePolicyPage';
 
 function App() {
   return (
@@ -45,6 +48,7 @@ function AppContent() {
     '/settings',
     '/reset-password',
     '/chat',
+    '/dashboard'
   ];
   const hideNavbar = noNavbarPages.includes(location.pathname);
 
@@ -98,6 +102,9 @@ function AppContent() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/insights" element={<InsightsPage />} />
           <Route path="/analyses" element={<MyAnalysesPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/cookies" element={<CookiePolicyPage />} />
         </Routes>
       </main>
 

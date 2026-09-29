@@ -39,7 +39,13 @@ from auth import (
 from google_auth import router as google_auth_router
 import secrets
 from datetime import datetime, timedelta
-from email_utils import send_password_reset_email
+from email_utils import send_password_reset_email, send_contact_message
+from pydantic import BaseModel, EmailStr
+
+class ContactMessage(BaseModel):
+    name: str
+    email: EmailStr
+    message: str
 
 
 
@@ -240,23 +246,94 @@ def reset_password(
     print(f"✅ Password reset for {user.email}")
     return {"message": "Password reset successfully."}
 
+# ===== CONTACT FORM =====
+
+@app.post("/api/contact")
+def submit_contact(payload: ContactMessage):
+    """Sends a contact-form message to the configured receiver."""
+    receiver = os.getenv("CONTACT_RECEIVER") or os.getenv("GMAIL_USER")
+    if not receiver:
+        raise HTTPException(
+            status_code=500,
+            detail="Contact email not configured on the server."
+        )
+
+    try:
+        send_contact_message(
+            to_email=receiver,
+            from_name=payload.name.strip(),
+            from_email=payload.email,
+            message_body=payload.message.strip(),
+        )
+        print(f"✅ Contact message sent from {payload.email}")
+    except Exception as e:
+        print(f"❌ Contact email failed: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to send message. Please try again later."
+        )
+
+    return {"message": "Message sent successfully"}
+
 # ===== ML SERVICE PROXY =====
 ML_SERVICE_URL = "http://127.0.0.1:5000"
 ML_TIMEOUT = 120.0  # ML models can take a while on first call
 
 
 @app.post("/api/ml/analyze")
-async def proxy_ml_analyze(payload: dict):
-    """Forward neuroticism analysis to the ML service."""
+async def proxy_ml_analyze(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Forward neuroticism analysis to the ML service,
+    save the result to the predictions table, and return it.
+    """
+    text = (payload.get("text") or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Missing 'text' field")
+
+    # 1. Call the ML service
     async with httpx.AsyncClient(timeout=ML_TIMEOUT) as client:
         try:
-            r = await client.post(f"{ML_SERVICE_URL}/api/analyze", json=payload)
+            r = await client.post(f"{ML_SERVICE_URL}/api/analyze", json={"text": text})
             r.raise_for_status()
-            return r.json()
+            result = r.json()
         except httpx.RequestError as e:
             raise HTTPException(status_code=502, detail=f"ML service unavailable: {str(e)}")
         except httpx.HTTPStatusError as e:
             raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+
+    # 2. Map the ML result to a prediction row
+    neuro = result.get("neuroticism", {}) or {}
+    neuro_prob = float(neuro.get("neurotic_probability", 0))
+
+    if neuro_prob > 70:
+        level = "High"
+    elif neuro_prob > 40:
+        level = "Moderate"
+    else:
+        level = "Low"
+
+    # 3. Save it (never let a DB error break the response)
+    try:
+        prediction = Prediction(
+            user_id=current_user.id,
+            text=text,
+            score=int(round(neuro_prob)),
+            level=level,
+            module="neuroticism",
+        )
+        db.add(prediction)
+        db.commit()
+        print(f"✅ Saved prediction for user {current_user.id}: score={prediction.score} level={level}")
+    except Exception as e:
+        db.rollback()
+        print(f"⚠️  Failed to save prediction: {e}")
+
+    # 4. Return the ML result to the frontend
+    return result
 
 
 @app.post("/api/ml/chatbot/start")
@@ -279,6 +356,19 @@ async def proxy_ml_chatbot_message(payload: dict):
     async with httpx.AsyncClient(timeout=ML_TIMEOUT) as client:
         try:
             r = await client.post(f"{ML_SERVICE_URL}/api/chatbot/message", json=payload)
+            r.raise_for_status()
+            return r.json()
+        except httpx.RequestError as e:
+            raise HTTPException(status_code=502, detail=f"ML service unavailable: {str(e)}")
+        except httpx.HTTPStatusError as e:
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+        
+@app.post("/api/ml/chatbot/action")
+async def proxy_ml_chatbot_action(payload: dict):
+    """Proxy chatbot action calls (start_exercises, complete_exercise, etc.)."""
+    async with httpx.AsyncClient(timeout=ML_TIMEOUT) as client:
+        try:
+            r = await client.post(f"{ML_SERVICE_URL}/api/chatbot/action", json=payload)
             r.raise_for_status()
             return r.json()
         except httpx.RequestError as e:
@@ -331,6 +421,25 @@ def get_predictions(
         Prediction.user_id == current_user.id
     ).order_by(Prediction.created_at.desc()).all()
     return predictions
+
+@app.delete("/api/predictions/{prediction_id}")
+def delete_user_prediction(
+    prediction_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete one of the current user's own predictions."""
+    prediction = db.query(Prediction).filter(
+        Prediction.id == prediction_id,
+        Prediction.user_id == current_user.id,   # ← ownership check
+    ).first()
+
+    if not prediction:
+        raise HTTPException(status_code=404, detail="Prediction not found")
+
+    db.delete(prediction)
+    db.commit()
+    return {"message": "Prediction deleted successfully"}
 
 # ===== ADMIN AUTH ROUTES =====
 

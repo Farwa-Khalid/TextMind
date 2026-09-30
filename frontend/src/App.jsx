@@ -49,8 +49,10 @@ function AppContent() {
     '/reset-password',
     '/chat',
     '/dashboard'
+    
   ];
-  const hideNavbar = noNavbarPages.includes(location.pathname);
+  const hideNavbar = noNavbarPages.includes(location.pathname) ||
+  location.pathname.startsWith('/analyze/');
 
   const noFooterPages = [
     '/login',

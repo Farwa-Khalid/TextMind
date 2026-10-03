@@ -14,7 +14,7 @@ TextMind is a web-based system that analyzes personality traits from text-based 
 - **Toxicity Detection** - Identify harmful or offensive language
 - **Neuroticism Prediction** - Analyze personality traits (Big Five model)
 
-Users can upload CSV files, paste text manually, or interact with an AI chatbot for conversational analysis.
+Users can paste text manually, or interact with an AI chatbot for conversational analysis.
 
 ---
 
@@ -25,7 +25,7 @@ Users can upload CSV files, paste text manually, or interact with an AI chatbot 
 | 🔐 **User Authentication** | JWT-based login/signup with protected routes |
 | 👑 **Admin Panel** | Full CRUD operations for users and predictions |
 | 📊 **4 Analysis Modules** | Emotion, Sentiment, Toxicity, Neuroticism |
-| 📤 **Multiple Input Methods** | CSV upload, manual text, chatbot conversation |
+| 📤 **Multiple Input Methods** |  manual text, chatbot conversation |
 | 📜 **History Tracking** | View past predictions and results |
 | 📈 **Visual Insights** | Interactive score gauges and visualizations |
 | 💬 **AI Chatbot** | Conversational data collection  |
@@ -152,11 +152,11 @@ A default admin account is automatically created when you run the backend for th
 
 ## 👥 Team
 
-| Name | Role | Responsibilities |
-|------|------|------------------|
-| **Farwa Khalid** | Team Lead / Full-Stack Developer | Backend APIs, database design, JWT authentication, system integration, project coordination |
-| **Fajar Awan** | ML & NLP Engineer | Machine learning models, data preprocessing, feature extraction, neuroticism prediction |
-| **Zainab Saeed** | Frontend & Backend Developer | UI/UX design, dashboard development, authentication system, FastAPI, SQLite |
+| Name             | Role                              | Responsibilities                                                                                                                                                                                                                                                        |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Farwa Khalid** | **Team Lead / ML & NLP Engineer** | Machine learning and NLP development, data preprocessing, feature extraction, model training and evaluation, neuroticism prediction, emotion/sentiment/toxicity analysis, and chatbot intelligence.                                                                     |
+| **Fajar Awan**   | **Backend Developer**             | Backend architecture and development, FastAPI implementation, REST API development, JWT authentication, Google OAuth, password reset functionality, SQLite database integration, and integration of backend services with the ML modules.                               |
+| **Zainab Saeed** | **Frontend Developer**            | Frontend architecture and UI/UX implementation, React development, responsive page design, navigation and reusable components, authentication interfaces, analysis pages, dashboards, insights visualization, and integration of frontend components with backend APIs. |
 
 ---
 

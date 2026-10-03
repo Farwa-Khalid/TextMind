@@ -154,9 +154,9 @@ A default admin account is automatically created when you run the backend for th
 
 | Name | Role | Responsibilities |
 |------|------|------------------|
-| **Farwa Khalid** | Team Lead / Full-Stack Developer | Backend APIs, database design, JWT authentication, system integration, project coordination |
-| **Fajar Awan** | ML & NLP Engineer | Machine learning models, data preprocessing, feature extraction, neuroticism prediction |
-| **Zainab Saeed** | Frontend & Backend Developer | UI/UX design, dashboard development, authentication system, FastAPI, SQLite |
+| **Farwa Khalid** | Team Lead /   ML & NLP Engineer | Backend APIs, database design, JWT authentication, system integration, project coordination |
+| **Fajar Awan** |  Backend Developer | Machine learning models, data preprocessing, feature extraction, neuroticism prediction |
+| **Zainab Saeed** | Frontend  Developer | UI/UX design, dashboard development, authentication system, FastAPI, SQLite |
 
 ---
 

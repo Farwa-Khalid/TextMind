@@ -1,5 +1,5 @@
 
-# 🧠 NeuroPredict - AI Behavioral Analysis Platform
+# 🧠 TextMind - AI Behavioral Analysis Platform
 
 A full-stack web application that analyzes personality traits (Emotion, Sentiment, Toxicity, Neuroticism) using Natural Language Processing (NLP) and Machine Learning.
 

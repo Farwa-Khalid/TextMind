@@ -7,7 +7,7 @@ A full-stack web application that analyzes personality traits (Emotion, Sentimen
 
 ## 📖 About
 
-NeuroPredict is a web-based system that analyzes personality traits from text-based data. Using Natural Language Processing (NLP) and Machine Learning, the platform provides scores for:
+TextMind is a web-based system that analyzes personality traits from text-based data. Using Natural Language Processing (NLP) and Machine Learning, the platform provides scores for:
 
 - **Emotion Analysis** - Detect emotional patterns in text
 - **Sentiment Analysis** - Measure positive/negative tone

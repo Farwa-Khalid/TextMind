@@ -152,11 +152,11 @@ A default admin account is automatically created when you run the backend for th
 
 ## 👥 Team
 
-| Name | Role | Responsibilities |
-|------|------|------------------|
-| **Farwa Khalid** | Team Lead /   ML & NLP Engineer |  Machine learning models, data preprocessing, feature extraction, neuroticism prediction |
-| **Fajar Awan** |  Backend Developer |  authentication system, FastAPI, SQLite |
-| **Zainab Saeed** | Frontend  Developer | UI/UX design, dashboard development |
+| Name             | Role                              | Responsibilities                                                                                                                                                                                                                                                        |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Farwa Khalid** | **Team Lead / ML & NLP Engineer** | Machine learning and NLP development, data preprocessing, feature extraction, model training and evaluation, neuroticism prediction, emotion/sentiment/toxicity analysis, and chatbot intelligence.                                                                     |
+| **Fajar Awan**   | **Backend Developer**             | Backend architecture and development, FastAPI implementation, REST API development, JWT authentication, Google OAuth, password reset functionality, SQLite database integration, and integration of backend services with the ML modules.                               |
+| **Zainab Saeed** | **Frontend Developer**            | Frontend architecture and UI/UX implementation, React development, responsive page design, navigation and reusable components, authentication interfaces, analysis pages, dashboards, insights visualization, and integration of frontend components with backend APIs. |
 
 ---
 

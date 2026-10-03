@@ -14,7 +14,7 @@ TextMind is a web-based system that analyzes personality traits from text-based 
 - **Toxicity Detection** - Identify harmful or offensive language
 - **Neuroticism Prediction** - Analyze personality traits (Big Five model)
 
-Users can upload CSV files, paste text manually, or interact with an AI chatbot for conversational analysis.
+Users can paste text manually, or interact with an AI chatbot for conversational analysis.
 
 ---
 
@@ -25,7 +25,7 @@ Users can upload CSV files, paste text manually, or interact with an AI chatbot 
 | 🔐 **User Authentication** | JWT-based login/signup with protected routes |
 | 👑 **Admin Panel** | Full CRUD operations for users and predictions |
 | 📊 **4 Analysis Modules** | Emotion, Sentiment, Toxicity, Neuroticism |
-| 📤 **Multiple Input Methods** | CSV upload, manual text, chatbot conversation |
+| 📤 **Multiple Input Methods** |  manual text, chatbot conversation |
 | 📜 **History Tracking** | View past predictions and results |
 | 📈 **Visual Insights** | Interactive score gauges and visualizations |
 | 💬 **AI Chatbot** | Conversational data collection  |

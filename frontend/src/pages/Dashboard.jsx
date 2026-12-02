@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { motion } from 'framer-motion'; // <--- Naya Import
 import {
   HomeIcon,
   ChartBarIcon,
@@ -67,6 +68,31 @@ const Dashboard = () => {
       </div>
     );
   }
+
+  const getModuleColor = (module) => {
+    const colors = {
+      emotion: 'bg-red-100 text-red-700',
+      sentiment: 'bg-blue-100 text-blue-700',
+      toxicity: 'bg-purple-100 text-purple-700',
+      neuroticism: 'bg-primary-100 text-primary-700'
+    };
+    return colors[module] || 'bg-gray-100 text-gray-700';
+  };
+
+  // NAYA FUNCTION: Module ke hisaab se Level ka color
+  const getLevelColor = (module, level) => {
+    // Agar Toxicity hai, toh High matlab khatra (Red)
+    if (module === 'toxicity') {
+      if (level === 'High') return 'bg-red-100 text-red-700';
+      if (level === 'Moderate') return 'bg-yellow-100 text-yellow-700';
+      return 'bg-green-100 text-green-700'; // Low toxicity achi baat hai
+    }
+    
+    // Baqi modules (Emotion/Sentiment) ke liye High matlab intense/positive (Blue)
+    if (level === 'High') return 'bg-blue-100 text-blue-700';
+    if (level === 'Moderate') return 'bg-yellow-100 text-yellow-700';
+    return 'bg-gray-100 text-gray-700';
+  };
 
   return (
     <div className="flex min-h-[80vh] bg-gray-50">
@@ -163,7 +189,7 @@ const Dashboard = () => {
           {/* Emotion Analysis */}
           <Link
             to="/analyze/emotion"
-            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-lg transition-all hover:border-primary-200 text-center"
+            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-xl transition-all duration-300 hover:border-primary-200 hover:scale-105 text-center" // <-- Yahan hover:scale-105 add kiya
           >
             <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-red-200 transition-colors">
               <span className="text-4xl">😊</span>
@@ -178,7 +204,7 @@ const Dashboard = () => {
           {/* Sentiment Analysis */}
           <Link
             to="/analyze/sentiment"
-            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-lg transition-all hover:border-primary-200 text-center"
+            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-xl transition-all duration-300 hover:border-primary-200 hover:scale-105 text-center" // <-- Yahan hover:scale-105 add kiya
           >
             <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-blue-200 transition-colors">
               <span className="text-4xl">👍</span>
@@ -193,7 +219,7 @@ const Dashboard = () => {
           {/* Toxicity Analysis */}
           <Link
             to="/analyze/toxicity"
-            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-lg transition-all hover:border-primary-200 text-center"
+            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-xl transition-all duration-300 hover:border-primary-200 hover:scale-105 text-center" // <-- Yahan hover:scale-105 add kiya
           >
             <div className="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-purple-200 transition-colors">
               <span className="text-4xl">⚠️</span>
@@ -208,7 +234,7 @@ const Dashboard = () => {
           {/* Neuroticism Analysis */}
           <Link
             to="/analyze/neuroticism"
-            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-lg transition-all hover:border-primary-200 text-center"
+            className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-8 hover:shadow-xl transition-all duration-300 hover:border-primary-200 hover:scale-105 text-center" // <-- Yahan hover:scale-105 add kiya
           >
             <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-primary-200 transition-colors">
               <span className="text-4xl">🧠</span>
@@ -226,18 +252,14 @@ const Dashboard = () => {
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Prediction History</h2>
             <div className="flex gap-2">
-              <button className="px-3 py-1 text-sm bg-primary-50 text-primary-600 rounded-lg font-medium">
-                Recent
-              </button>
-              <button className="px-3 py-1 text-sm text-gray-500 hover:text-gray-700 rounded-lg">
-                All Time
-              </button>
+              
             </div>
           </div>
 
-          {/* Table Headers */}
-          <div className="grid grid-cols-4 gap-4 text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200 pb-2">
+          {/* Table Headers (Updated to 5 columns) */}
+          <div className="grid grid-cols-5 gap-4 text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200 pb-2">
             <span>Date</span>
+            <span>Module</span>
             <span>Text Preview</span>
             <span>Score</span>
             <span>Level</span>
@@ -259,34 +281,39 @@ const Dashboard = () => {
               </p>
             </div>
           ) : (
-            /* Rows */
+            /* Rows (Updated to 5 columns and animated) */
             <div className="divide-y divide-gray-100">
-              {predictions.map((pred) => (
-                <div
+              {predictions.map((pred, index) => (
+                <motion.div
                   key={pred.id}
-                  className="grid grid-cols-4 gap-4 py-3 items-center text-sm"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                  className="grid grid-cols-5 gap-4 py-3 items-center text-sm hover:bg-gray-50 transition-colors px-2 rounded-lg"
                 >
                   <span className="text-gray-500">
                     {new Date(pred.created_at).toLocaleDateString()}
                   </span>
+
+                  {/* NEW MODULE BADGE */}
+                  <span>
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${getModuleColor(pred.module)}`}>
+                      {pred.module}
+                    </span>
+                  </span>
+
                   <span className="text-gray-700 truncate pr-2" title={pred.text}>
                     {pred.text.length > 60 ? pred.text.slice(0, 60) + '…' : pred.text}
                   </span>
                   <span className="font-semibold text-gray-900">{pred.score}%</span>
                   <span>
                     <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        pred.level === 'High'
-                          ? 'bg-red-100 text-red-700'
-                          : pred.level === 'Moderate'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-green-100 text-green-700'
-                      }`}
+                      className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${getLevelColor(pred.module, pred.level)}`}
                     >
                       {pred.level}
                     </span>
                   </span>
-                </div>
+                </motion.div>
               ))}
             </div>
           )}

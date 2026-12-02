@@ -43,7 +43,7 @@ const FeaturesPage = () => {
     {
       icon: '📤',
       title: 'Multiple Input Methods',
-      description: 'Upload CSV/ZIP files, paste text manually, or chat with our AI assistant — choose what works best for you.',
+      description: ' Paste text manually, or can write, or chat with our AI assistant — choose what works best for you.',
       color: 'indigo'
     },
     {

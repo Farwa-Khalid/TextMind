@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftIcon, PaperAirplaneIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import api from '../services/api';
 
 const ChatPage = () => {
@@ -11,15 +11,12 @@ const ChatPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isStarting, setIsStarting] = useState(true);
   const [error, setError] = useState('');
-  const [exercises, setExercises] = useState([]);
-  const [completedDimensions, setCompletedDimensions] = useState([]);
-  const [comparison, setComparison] = useState(null);
-  const [summary, setSummary] = useState(null);
   const messagesEndRef = useRef(null);
-
+  const [finalResult, setFinalResult] = useState(null); 
+  
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, exercises, phase]);
+  }, [messages, phase, finalResult]);
 
   useEffect(() => {
     const startChat = async () => {
@@ -48,7 +45,7 @@ const ChatPage = () => {
   const handleSend = async () => {
     const trimmed = input.trim();
     if (!trimmed || isLoading || !conversationId) return;
-    if (phase !== 'initial_assessment' && phase !== 'reassessment') return;
+    if (phase !== 'initial_assessment') return;
 
     const userMessage = { role: 'user', content: trimmed };
     setMessages((prev) => [...prev, userMessage]);
@@ -62,64 +59,18 @@ const ChatPage = () => {
         message: trimmed,
       });
 
-      const { message, question, phase: p, baseline_results, comparison: cmp, summary: sum } = res.data;
+      // YAHAN RESULT EXTRACT KIYA HAI
+      const { message, question, phase: p, result } = res.data;
 
       const newMessages = [];
       if (message) newMessages.push({ role: 'assistant', content: message });
       if (question) newMessages.push({ role: 'assistant', content: question });
 
-      if (baseline_results?.results) {
-        const lines = Object.entries(baseline_results.results)
-          .filter(([, v]) => v && v.score !== null)
-          .map(([dim, v]) => {
-            const label = dim.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-            return `• ${label}: ${Math.round(v.score * 100)}%`;
-          });
-        const body = lines.length > 0 ? lines.join('\n') : 'Not enough relevant responses to calculate scores.';
-        newMessages.push({
-          role: 'assistant',
-          content: `📊 Baseline Results\n\n${body}`,
-        });
-      }
-
       setMessages((prev) => [...prev, ...newMessages]);
       if (p) setPhase(p);
-      if (cmp) setComparison(cmp);
-      if (sum) setSummary(sum);
+      if (result) setFinalResult(result); // YAHAN RESULT SAVE KIYA HAI
     } catch (err) {
       setError(err.response?.data?.detail || 'Something went wrong. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleAction = async (action, dimension = null) => {
-    if (!conversationId || isLoading) return;
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const res = await api.post('/ml/chatbot/action', {
-        conversation_id: conversationId,
-        action,
-        dimension,
-      });
-
-      const { message, question, phase: p, recommendations, completed_exercises, comparison: cmp, summary: sum } = res.data;
-
-      if (recommendations) setExercises(recommendations);
-      if (completed_exercises) setCompletedDimensions(completed_exercises);
-      if (cmp) setComparison(cmp);
-      if (sum) setSummary(sum);
-      if (p) setPhase(p);
-
-      if (message) {
-        const newMessages = [{ role: 'assistant', content: message }];
-        if (question) newMessages.push({ role: 'assistant', content: question });
-        setMessages((prev) => [...prev, ...newMessages]);
-      }
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Action failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -132,10 +83,7 @@ const ChatPage = () => {
     }
   };
 
-  const isExerciseCompleted = (dimension) => completedDimensions.includes(dimension);
-  const allExercisesDone = exercises.length > 0 && exercises.every((ex) => isExerciseCompleted(ex.dimension));
-  const inputDisabled = isStarting || isLoading || !conversationId
-    || (phase !== 'initial_assessment' && phase !== 'reassessment');
+  const inputDisabled = isStarting || isLoading || !conversationId || phase === 'assessment_complete';
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
@@ -157,7 +105,7 @@ const ChatPage = () => {
           </Link>
         </div>
 
-        {/* MESSAGES + CARDS */}
+        {/* MESSAGES */}
         <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
           {isStarting && (
             <div className="flex flex-col items-center justify-center h-full text-center">
@@ -175,125 +123,70 @@ const ChatPage = () => {
 
           {/* MESSAGE THREAD */}
           <div className="space-y-4">
-            {messages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                  msg.role === 'user'
-                    ? 'bg-primary-600 text-white rounded-br-sm'
-                    : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'
-                }`}>
-                  {msg.content}
+            {messages.map((msg, i) => {
+              return (
+                <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                    msg.role === 'user'
+                      ? 'bg-primary-600 text-white rounded-br-sm'
+                      : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'
+                  }`}>
+                    {msg.content}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-{/* TRANSITION BUTTON (phase === 'assessment_complete') */}
-{phase === 'assessment_complete' && (
-  <div className="mt-6 bg-white rounded-2xl border border-gray-200 p-6">
-    <p className="text-sm text-gray-600 mb-4">
-      Your initial assessment is complete. Based on your responses, we'll now
-      show you some personalized exercises to help with the areas that need the most attention.
-    </p>
-    <button
-      onClick={() => handleAction('start_exercises')}
-      disabled={isLoading}
-      className="w-full py-3 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-300 text-white font-medium rounded-lg transition-all"
-    >
-      {isLoading ? 'Loading exercises...' : 'Start Exercises →'}
-    </button>
-  </div>
-)}
+          {/* ASSESSMENT COMPLETE STATE WITH RESULT */}
+          {phase === 'assessment_complete' && (
+            <div className="mt-6 flex flex-col items-center justify-center space-y-4">
+              <div className="bg-green-50 rounded-2xl border border-green-200 p-6 text-center w-full max-w-md">
+                <h3 className="text-green-800 font-bold text-lg mb-2">Assessment Complete</h3>
+                <p className="text-green-700 text-sm">
+                  Thank you for participating. We have gathered enough information for this session.
+                </p>
+              </div>
 
+              {/* FINAL RESULT CARD */}
+                           {/* FINAL RESULT CARD */}
+              {finalResult && (
+                <div className="w-full max-w-md rounded-2xl p-6 text-center shadow-lg text-white"
+                  style={{
+                    backgroundImage: finalResult.neurotic_score > 66 
+                      ? 'linear-gradient(to bottom right, #dc2626, #e11d48)' // Red
+                      : finalResult.neurotic_score > 40 
+                      ? 'linear-gradient(to bottom right, #f59e0b, #f97316)' // Yellow
+                      : 'linear-gradient(to bottom right, #16a34a, #059669)' // Green
+                  }}
+                >
+                  <p className="text-xs font-medium uppercase tracking-wider text-white/80 mb-2">
+                    Neuroticism Probability
+                  </p>
+                  <p className="text-5xl font-extrabold mb-2">{finalResult.neurotic_score}%</p>
+                  
+                  <p className="text-sm font-bold bg-white/20 inline-block px-4 py-1.5 rounded-full mb-3">
+                    {finalResult.prediction}
+                  </p>
 
-          {/* EXERCISE CARDS (phase === 'exercises') */}
-          {phase === 'exercises' && exercises.length > 0 && (
-            <div className="mt-6 space-y-4">
-              <p className="text-sm font-semibold text-gray-700 uppercase tracking-wider">
-                Your Personalized Exercises
-              </p>
-              {exercises.map((ex) => {
-                const done = isExerciseCompleted(ex.dimension);
-                return (
-                  <div
-                    key={ex.dimension}
-                    className={`rounded-2xl border p-5 bg-white transition-all ${
-                      done ? 'border-green-200 bg-green-50/40' : 'border-gray-200'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <h3 className={`font-semibold ${done ? 'text-green-700' : 'text-gray-900'}`}>
-                          {ex.title}
-                        </h3>
-                        <p className="text-sm text-gray-600 mt-1">{ex.description}</p>
-                        <p className="text-sm text-primary-600 mt-2 italic">{ex.activity}</p>
-                      </div>
-                      {done ? (
-                        <div className="flex items-center gap-1 text-green-600 text-sm font-medium flex-shrink-0">
-                          <CheckCircleIcon className="w-5 h-5" />
-                          Done
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => handleAction('complete_exercise', ex.dimension)}
-                          disabled={isLoading}
-                          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-300 text-white text-sm font-medium rounded-lg transition-all flex-shrink-0"
-                        >
-                          Mark as done
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+                  <p className="text-xs text-white/90 font-medium bg-black/10 p-2 rounded-lg leading-relaxed">
+                    {finalResult.prediction === 'Non-Neurotic' 
+                      ? "Your probability score is below the 50% threshold. This indicates emotionally stable and low neurotic traits." 
+                      : "Your probability score is above the 50% threshold. This indicates higher levels of emotional sensitivity."}
+                  </p>
 
-              {allExercisesDone && (
-                <div className="pt-4 border-t border-gray-200">
-                  <button
-                    onClick={() => handleAction('start_reassessment')}
-                    disabled={isLoading}
-                    className="w-full py-3 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-300 text-white font-medium rounded-lg transition-all"
-                  >
-                    Continue to Reassessment →
-                  </button>
+                  <p className="text-xs text-white/70 font-medium mt-3">
+                    Model Confidence: {finalResult.confidence}%
+                  </p>
                 </div>
               )}
-            </div>
-          )}
-
-          {/* COMPARISON CARD (phase === 'reassessment_complete') */}
-          {phase === 'reassessment_complete' && comparison && comparison.length > 0 && (
-            <div className="mt-6 bg-white rounded-2xl border border-gray-200 p-5">
-              <p className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4">
-                Progress Comparison
-              </p>
-              <div className="space-y-2">
-                {comparison.map((c) => {
-                  const color =
-                    c.interpretation === 'improved' ? 'text-green-600'
-                    : c.interpretation === 'increased' ? 'text-red-600'
-                    : 'text-gray-500';
-                  return (
-                    <div key={c.dimension} className="flex items-center justify-between text-sm py-1">
-                      <span className="text-gray-700 capitalize">{c.dimension.replace(/_/g, ' ')}</span>
-                      <div className="flex items-center gap-3">
-                        <span className="text-gray-400">
-                          {Math.round((c.baseline_score ?? 0) * 100)}% → {Math.round((c.reassessment_score ?? 0) * 100)}%
-                        </span>
-                        <span className={`font-medium ${color}`}>{c.interpretation}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
           )}
 
           {isLoading && (
             <div className="flex justify-start mt-4">
               <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-sm px-4 py-3">
-                <span className="inline-block w-4 h-4 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+                <span className="inline-block w-4 h-4 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
               </div>
             </div>
           )}
@@ -315,13 +208,11 @@ const ChatPage = () => {
             placeholder={
               isStarting
                 ? 'Connecting...'
-                : phase === 'exercises'
-                  ? 'Mark exercises as done above, or use the button below'
-                  : phase === 'assessment_complete'
-                    ? 'Click "Start Exercises" above to continue'
-                    : isLoading
-                      ? 'Waiting for response...'
-                      : 'Type your response...'
+                : phase === 'assessment_complete'
+                  ? 'Assessment complete. '
+                  : isLoading
+                    ? 'Waiting for response...'
+                    : 'Type your response...'
             }
             className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors outline-none disabled:bg-gray-50 disabled:cursor-not-allowed"
             value={input}

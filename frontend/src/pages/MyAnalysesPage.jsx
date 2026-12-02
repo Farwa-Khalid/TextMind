@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { motion, AnimatePresence } from 'framer-motion'; // <--- Naya Import
 import { 
   ArrowLeftIcon,
   MagnifyingGlassIcon,
   DocumentTextIcon,
   TrashIcon,
   EyeIcon,
-  ChartBarIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   ArrowPathIcon
@@ -122,13 +122,15 @@ const MyAnalysesPage = () => {
     return colors[module] || 'bg-gray-100 text-gray-700';
   };
 
-  const getLevelColor = (level) => {
-    const colors = {
-      High: 'bg-red-100 text-red-700',
-      Moderate: 'bg-yellow-100 text-yellow-700',
-      Low: 'bg-green-100 text-green-700'
-    };
-    return colors[level] || 'bg-gray-100 text-gray-700';
+  const getLevelColor = (module, level) => {
+    if (module === 'toxicity') {
+      if (level === 'High') return 'bg-red-100 text-red-700';
+      if (level === 'Moderate') return 'bg-yellow-100 text-yellow-700';
+      return 'bg-green-100 text-green-700';
+    }
+    if (level === 'High') return 'bg-blue-100 text-blue-700';
+    if (level === 'Moderate') return 'bg-yellow-100 text-yellow-700';
+    return 'bg-gray-100 text-gray-700';
   };
 
   if (loading) {
@@ -146,57 +148,58 @@ const MyAnalysesPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-primary-50/20">
      
       {/* Navbar */}
-<nav className="bg-white/80 backdrop-blur-md border-b border-gray-200/50 px-6 py-4 fixed top-0 left-0 right-0 z-50">
-  <div className="max-w-7xl mx-auto flex items-center justify-between">
-    
-    {/* Left Side */}
-    <div className="flex items-center gap-4">
-      <Link
-        to="/dashboard"
-        className="text-gray-600 hover:text-primary-600 transition-colors p-2 rounded-lg hover:bg-gray-100"
-      >
-        <ArrowLeftIcon className="w-5 h-5" />
-      </Link>
+      <nav className="bg-white/80 backdrop-blur-md border-b border-gray-200/50 px-6 py-4 fixed top-0 left-0 right-0 z-50">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          
+          {/* Left Side */}
+          <div className="flex items-center gap-4">
+            <Link
+              to="/dashboard"
+              className="text-gray-600 hover:text-primary-600 transition-colors p-2 rounded-lg hover:bg-gray-100"
+            >
+              <ArrowLeftIcon className="w-5 h-5" />
+            </Link>
 
-      <div className="flex items-center gap-3">
-        {/* TextMind Logo */}
-        <div className="w-9 h-9 bg-gradient-to-br from-primary-600 to-secondary-600 rounded-xl flex items-center justify-center shadow-sm">
-        <img 
-    src="/src/assets/logo.png" 
-    alt="TextMind Logo" 
-    className="w-8 h-auto object-contain"
-  />
+            <div className="flex items-center gap-3">
+              {/* TextMind Logo */}
+              <div className="w-9 h-9 bg-gradient-to-br from-primary-600 to-secondary-600 rounded-xl flex items-center justify-center shadow-sm">
+              <img 
+          src="/src/assets/logo.png" 
+          alt="TextMind Logo" 
+          className="w-8 h-auto object-contain"
+        />
+              </div>
+
+              {/* Brand + Page Name */}
+              <div className="leading-tight">
+                <p className="text-lg font-extrabold text-primary-600">
+                  TextMind
+                </p>
+                <p className="text-xs text-gray-500 font-medium">
+                 My Analyses
+                </p>
+              </div>
+            </div>
+          </div>
+
+         {/* Right Side — Refresh button */}
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-500 hidden sm:inline">
+              {filteredPredictions.length} analyses
+            </span>
+
+            <button
+              onClick={fetchPredictions}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 transition-all"
+            >
+              <ArrowPathIcon className="w-4 h-4" />
+              Refresh
+            </button>
+          </div>
+
         </div>
-
-        {/* Brand + Page Name */}
-        <div className="leading-tight">
-          <p className="text-lg font-extrabold text-primary-600">
-            TextMind
-          </p>
-          <p className="text-xs text-gray-500 font-medium">
-           My Analyses
-          </p>
-        </div>
-      </div>
-    </div>
-
-   {/* Right Side — Refresh button */}
-    <div className="flex items-center gap-4">
-      <span className="text-sm text-gray-500 hidden sm:inline">
-        {filteredPredictions.length} analyses
-      </span>
-
-      <button
-        onClick={fetchPredictions}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary-600 border border-primary-200 rounded-lg hover:bg-primary-50 transition-all"
-      >
-        <ArrowPathIcon className="w-4 h-4" />
-        Refresh
-      </button>
-    </div>
-
-  </div>
-</nav>
+      </nav>
+      
       {/* Main Content */}
       <div className="pt-24 max-w-7xl mx-auto px-6 py-8">
         {/* Stats Bar */}
@@ -305,8 +308,15 @@ const MyAnalysesPage = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredPredictions.map((pred) => (
-                    <tr key={pred.id} className="hover:bg-primary-50/30 transition-colors">
+                  filteredPredictions.map((pred, index) => (
+                    /* Yahan motion.tr use kiya hai animation ke liye */
+                    <motion.tr 
+                      key={pred.id} 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                      className="hover:bg-primary-50/30 transition-colors"
+                    >
                       <td className="py-3 px-4 text-gray-500 whitespace-nowrap">
                         {new Date(pred.created_at).toLocaleDateString()}
                         <br />
@@ -328,9 +338,19 @@ const MyAnalysesPage = () => {
                         {pred.score}%
                       </td>
                       <td className="py-3 px-4">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getLevelColor(pred.level)}`}>
-                          {pred.level}
-                        </span>
+                        <div className="flex flex-col gap-1.5 items-start">
+                          {/* Exact Label (e.g. Joy, POSITIVE, Toxic) */}
+                          {pred.label && (
+                            <span className="font-bold capitalize text-gray-800 text-sm">
+                              {pred.label.replace(/_/g, ' ')} 
+                            </span>
+                          )}
+                          
+                          {/* Level Badge */}
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${getLevelColor(pred.module, pred.level)}`}>
+                            {pred.level}
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
@@ -350,7 +370,7 @@ const MyAnalysesPage = () => {
                           </button>
                         </div>
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))
                 )}
               </tbody>
@@ -369,69 +389,91 @@ const MyAnalysesPage = () => {
       </div>
 
       {/* Detail Modal */}
-      {selectedPrediction && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-8 max-w-2xl w-full shadow-2xl animate-in fade-in zoom-in max-h-[80vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-100 rounded-lg">
-                  <DocumentTextIcon className="w-5 h-5 text-primary-600" />
+      <AnimatePresence>
+        {selectedPrediction && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          >
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              transition={{ type: "spring", duration: 0.5 }}
+              className="bg-white rounded-2xl p-8 max-w-2xl w-full shadow-2xl max-h-[80vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary-100 rounded-lg">
+                    <DocumentTextIcon className="w-5 h-5 text-primary-600" />
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-900">Analysis Details</h2>
                 </div>
-                <h2 className="text-xl font-bold text-gray-900">Analysis Details</h2>
-              </div>
-              <button
-                onClick={() => setSelectedPrediction(null)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm font-medium text-gray-500">Date</p>
-                <p className="text-gray-900">{new Date(selectedPrediction.created_at).toLocaleString()}</p>
+                <button
+                  onClick={() => setSelectedPrediction(null)}
+                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  ✕
+                </button>
               </div>
 
-              <div>
-                <p className="text-sm font-medium text-gray-500">Module</p>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${getModuleColor(selectedPrediction.module)}`}>
-                  {selectedPrediction.module}
-                </span>
-              </div>
-
-              <div>
-                <p className="text-sm font-medium text-gray-500">Text</p>
-                <div className="bg-gray-50 rounded-lg p-4 text-gray-700 text-sm leading-relaxed">
-                  {selectedPrediction.text}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Score</p>
-                  <p className="text-2xl font-bold text-primary-600">{selectedPrediction.score}%</p>
+                  <p className="text-sm font-medium text-gray-500">Date</p>
+                  <p className="text-gray-900">{new Date(selectedPrediction.created_at).toLocaleString()}</p>
                 </div>
+
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Level</p>
-                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${getLevelColor(selectedPrediction.level)}`}>
-                    {selectedPrediction.level}
+                  <p className="text-sm font-medium text-gray-500">Module</p>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${getModuleColor(selectedPrediction.module)}`}>
+                    {selectedPrediction.module}
                   </span>
                 </div>
-              </div>
-            </div>
 
-            <div className="mt-6 pt-4 border-t border-gray-100">
-              <button
-                onClick={() => setSelectedPrediction(null)}
-                className="w-full px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-all"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Text</p>
+                  <div className="bg-gray-50 rounded-lg p-4 text-gray-700 text-sm leading-relaxed">
+                    {selectedPrediction.text}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Score</p>
+                    <p className="text-2xl font-bold text-primary-600">{selectedPrediction.score}%</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500 mb-1">Exact Prediction</p>
+                    {selectedPrediction.label ? (
+                      <p className="text-lg font-bold text-gray-800 capitalize mb-2">
+                        {selectedPrediction.label.replace(/_/g, ' ')}
+                      </p>
+                    ) : (
+                      <p className="text-lg font-bold text-gray-800 mb-2">N/A</p>
+                    )}
+                    
+                    <p className="text-xs font-medium text-gray-500 mb-1">Intensity Level</p>
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${getLevelColor(selectedPrediction.module, selectedPrediction.level)}`}>
+                      {selectedPrediction.level} ({selectedPrediction.score}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-gray-100">
+                <button
+                  onClick={() => setSelectedPrediction(null)}
+                  className="w-full px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-all"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

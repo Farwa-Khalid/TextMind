@@ -109,33 +109,7 @@ const handleHowItWorksClick = (e) => {
             </ul>
           </div>
 
-          {/* Social Column */}
-          <div>
-            <h4 className="font-semibold mb-3 text-gray-900">Follow Us</h4>
-            <div className="flex gap-4 text-2xl">
-              <a 
-                href="#" 
-                className="text-gray-400 hover:text-primary-600 hover:scale-110 transition-all duration-200"
-                aria-label="Twitter"
-              >
-                🐦
-              </a>
-              <a 
-                href="#" 
-                className="text-gray-400 hover:text-primary-600 hover:scale-110 transition-all duration-200"
-                aria-label="LinkedIn"
-              >
-                💼
-              </a>
-              <a 
-                href="#" 
-                className="text-gray-400 hover:text-primary-600 hover:scale-110 transition-all duration-200"
-                aria-label="Email"
-              >
-                📧
-              </a>
-            </div>
-          </div>
+
         </div>
 
         {/* Copyright */}

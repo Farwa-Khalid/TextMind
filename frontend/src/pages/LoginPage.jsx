@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { EnvelopeIcon, KeyIcon } from '@heroicons/react/24/outline';
 
-
 import loginIllustration from '../assets/login.svg';
 
 const LoginPage = () => {
@@ -32,33 +31,31 @@ const LoginPage = () => {
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
-  setError('');
-  setIsLoading(true);
+    setError('');
+    setIsLoading(true);
 
-  try {
-    await googleLogin(credentialResponse.credential);
-    navigate('/dashboard');
-  } catch (err) {
-    setError(
-      err.response?.data?.detail ||
-      'Google login failed. Please try again.'
-    );
-  } finally {
-    setIsLoading(false);
-  }
-};
+    try {
+      await googleLogin(credentialResponse.credential);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        'Google login failed. Please try again.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-const handleGoogleError = () => {
-  setError('Google login was cancelled or failed.');
-};
+  const handleGoogleError = () => {
+    setError('Google login was cancelled or failed.');
+  };
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
       <div className="max-w-5xl w-full flex flex-col md:flex-row bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
         
-
         {/* Left Container */}
-
         <div className="md:w-2/5 bg-gradient-to-br from-primary-600 to-secondary-600 p-8 md:p-12 flex flex-col justify-center items-center min-h-[300px] md:min-h-[500px]">
           <div className="w-full max-w-xs mb-6">
             <img 
@@ -70,29 +67,25 @@ const handleGoogleError = () => {
           
           <div className="text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white">
-                                      Welcome Back!
+              Welcome Back!
             </h2>
             <p className="text-primary-100 mt-2 text-sm max-w-xs">
-                                Log in to continue your journey of self-discovery.
+              Log in to continue your journey of self-discovery.
             </p>
           </div>
           
           <div className="mt-6 flex items-center gap-2 text-primary-200/70 text-xs">
             <span>🔒</span>
-            <span>
-                                  Secure & Private</span>
+            <span>Secure & Private</span>
           </div>
         </div>
 
         {/* Right Container: Login Form */}
-        
         <div className="md:w-3/5 p-8 md:p-12 flex items-center">
           <div className="w-full max-w-md mx-auto">
             <div className="text-center mb-8">
-              <h1 className="text-2xl font-bold text-gray-900">
-                                       Log In</h1>
-              <p className="text-gray-500 text-sm mt-1">
-                                     Access your account</p>
+              <h1 className="text-2xl font-bold text-gray-900">Log In</h1>
+              <p className="text-gray-500 text-sm mt-1">Access your account</p>
             </div>
 
             {error && (
@@ -101,10 +94,11 @@ const handleGoogleError = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            {/* YAHAN AUTOCOMPLETE ADD KIYA HAI */}
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                                            Email Address
+                  Email Address
                 </label>
                 <div className="mt-1 relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -114,6 +108,7 @@ const handleGoogleError = () => {
                     id="email"
                     type="email"
                     required
+                    autoComplete="off" // <--- YEH ADD KIYA
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
@@ -124,7 +119,7 @@ const handleGoogleError = () => {
 
               <div>
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                                       Password
+                  Password
                 </label>
                 <div className="mt-1 relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -134,6 +129,7 @@ const handleGoogleError = () => {
                     id="password"
                     type="password"
                     required
+                    autoComplete="new-password" // <--- YEH ADD KIYA
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
@@ -143,18 +139,8 @@ const handleGoogleError = () => {
               </div>
 
               <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <input
-                    id="remember"
-                    type="checkbox"
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="remember" className="ml-2 block text-sm text-gray-700">
-                                         Remember me
-                  </label>
-                </div>
                 <Link to="/forgot-password" className="text-sm text-primary-600 hover:text-primary-700 hover:underline">
-                                        Forgot password?
+                  Forgot password?
                 </Link>
               </div>
 
@@ -177,28 +163,27 @@ const handleGoogleError = () => {
                   <div className="w-full border-t border-gray-300"></div>
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">
-                                       Or continue with</span>
+                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
                 </div>
               </div>
 
               <div className="mt-4 flex justify-center">
-  <GoogleLogin
-    onSuccess={handleGoogleSuccess}
-    onError={handleGoogleError}
-    theme="outline"
-    size="large"
-    text="continue_with"
-    shape="rectangular"
-    logo_alignment="center"
-  />
-</div>
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  theme="outline"
+                  size="large"
+                  text="continue_with"
+                  shape="rectangular"
+                  logo_alignment="center"
+                />
+              </div>
             </div>
 
             <p className="mt-6 text-center text-sm text-gray-600">
               Don't have an account?{' '}
               <Link to="/signup" className="text-primary-600 hover:text-primary-700 hover:underline font-medium">
-                                            Sign Up
+                Sign Up
               </Link>
             </p>
           </div>

@@ -73,7 +73,7 @@ function AppContent() {
     noFooterPages.includes(location.pathname) ||
     location.pathname.startsWith('/analyze/');
 
-  // Admin pages get a clean gray background; everything else keeps the brand tint
+  
   const isAdminPage = location.pathname.startsWith('/admin');
   const bgClass = isAdminPage ? 'bg-gray-50' : 'bg-primary-50';
 
@@ -82,7 +82,7 @@ function AppContent() {
 
       {!hideNavbar && <Navbar />}
 
-      {/* Only add pt-16 when the public navbar is actually rendered */}
+     
       <main className={`flex-grow ${hideNavbar ? '' : 'pt-16'}`}>
         <Routes>
           <Route path="/" element={<LandingPage />} />

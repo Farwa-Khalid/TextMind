@@ -63,7 +63,6 @@ const AdminDashboard = () => {
       return;
     }
     fetchDashboardData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -87,27 +86,47 @@ const AdminDashboard = () => {
   // ===== API =====
 
   const fetchDashboardData = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/admin/stats`, { headers: getAuthHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        setStats({
-          total_users: data.total_users || 0,
-          total_predictions: data.total_predictions || 0,
-          total_admins: data.total_admins || 0,
-        });
-        setUsers(data.recent_users || []);
-        setPredictions(data.recent_predictions || []);
-      } else {
-        navigate('/admin/login');
-      }
-    } catch (error) {
-      console.error('Error fetching data:', error);
-      showToast('Failed to load dashboard data', 'error');
-    } finally {
-      setLoading(false);
+  try {
+    const res = await fetch(`${API_BASE}/admin/stats`, { headers: getAuthHeaders() });
+    if (!res.ok) {
+      navigate('/admin/login');
+      return;
     }
-  };
+    const data = await res.json();
+    setStats({
+      total_users: data.total_users || 0,
+      total_predictions: data.total_predictions || 0,
+      total_admins: data.total_admins || 0,
+    });
+
+    // Fetch the FULL user list
+    try {
+      const usersRes = await fetch(`${API_BASE}/admin/users`, { headers: getAuthHeaders() });
+      if (usersRes.ok) {
+        const usersData = await usersRes.json();
+        setUsers(usersData || []);
+      }
+    } catch (e) {
+      console.error('Failed to load users:', e);
+    }
+
+    // Fetch the FULL predictions list 
+    try {
+      const predsRes = await fetch(`${API_BASE}/admin/predictions`, { headers: getAuthHeaders() });
+      if (predsRes.ok) {
+        const predsData = await predsRes.json();
+        setPredictions(predsData || []);
+      }
+    } catch (e) {
+      console.error('Failed to load predictions:', e);
+    }
+  } catch (error) {
+    console.error('Error fetching data:', error);
+    showToast('Failed to load dashboard data', 'error');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleDeleteUser = async (userId) => {
     try {
@@ -281,8 +300,7 @@ const AdminDashboard = () => {
   const navItems = [
     { to: '/admin/dashboard', label: 'Dashboard', icon: HomeIcon },
     { to: '/admin/users', label: 'Users', icon: UsersIcon },
-    { to: '/admin/predictions', label: 'Predictions', icon: ChartBarIcon },
-    { to: '/admin/settings', label: 'Settings', icon: Cog6ToothIcon },
+    
   ];
   const isActive = (path) => location.pathname === path;
 
@@ -623,7 +641,8 @@ const AdminDashboard = () => {
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
                     <SortHeader label="User" sortKey="user_name" current={predSort} onSort={handlePredSort} />
-                    <SortHeader label="Module" sortKey="module" current={predSort} onSort={handlePredSort} />
+                    <SortHeader label="Module & Label" sortKey="module" current={predSort} onSort={handlePredSort} />
+                    <th className="text-left py-3 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider">Text Preview</th>
                     <SortHeader label="Score" sortKey="score" current={predSort} onSort={handlePredSort} />
                     <SortHeader label="Level" sortKey="level" current={predSort} onSort={handlePredSort} />
                     <SortHeader label="Date" sortKey="created_at" current={predSort} onSort={handlePredSort} />
@@ -632,7 +651,7 @@ const AdminDashboard = () => {
                 <tbody className="divide-y divide-gray-100">
                   {paginatedPredictions.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="text-center py-12 text-gray-400">
+                      <td colSpan="6" className="text-center py-12 text-gray-400">
                         <DocumentTextIcon className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                         <p className="font-medium">No predictions yet</p>
                         <p className="text-sm">
@@ -645,19 +664,29 @@ const AdminDashboard = () => {
                       <tr key={pred.id} className="hover:bg-gray-50/50 transition-colors">
                         <td className="py-3 px-4 font-medium text-gray-900">{pred.user_name}</td>
                         <td className="py-3 px-4">
-                          <span
-                            className={`capitalize px-2.5 py-1 rounded-full text-xs font-medium ${
-                              pred.module === 'emotion'
-                                ? 'bg-red-50 text-red-600'
-                                : pred.module === 'sentiment'
-                                ? 'bg-blue-50 text-blue-600'
-                                : pred.module === 'toxicity'
-                                ? 'bg-purple-50 text-purple-600'
-                                : 'bg-primary-50 text-primary-600'
-                            }`}
-                          >
-                            {pred.module}
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span
+                              className={`capitalize px-2.5 py-1 rounded-full text-xs font-medium ${
+                                pred.module === 'emotion'
+                                  ? 'bg-red-50 text-red-600'
+                                  : pred.module === 'sentiment'
+                                  ? 'bg-blue-50 text-blue-600'
+                                  : pred.module === 'toxicity'
+                                  ? 'bg-purple-50 text-purple-600'
+                                  : 'bg-primary-50 text-primary-600'
+                              }`}
+                            >
+                              {pred.module}
+                            </span>
+                            {pred.label && (
+                              <span className="text-xs font-semibold text-gray-600 capitalize">
+                                {pred.label.replace(/_/g, ' ')}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-gray-600 max-w-[200px] truncate" title={pred.text}>
+                          {pred.text || "—"}
                         </td>
                         <td className="py-3 px-4 font-semibold text-gray-900">{pred.score}%</td>
                         <td className="py-3 px-4">

@@ -33,7 +33,7 @@ const LandingPage = () => {
                 </h1>
 
                 <p className="mt-6 text-lg md:text-xl text-white/90 max-w-lg leading-relaxed font-medium">
-                  Understand personality through language using AI. Upload data and get an instant, data-driven neuroticism score.
+                  Understand personality through language using AI. Upload data and get an instant, data-driven personality score.
                 </p>
 
                 <div className="mt-8 flex flex-wrap gap-4">
@@ -84,7 +84,7 @@ const LandingPage = () => {
                 How It Works
               </h2>
               <p className="text-white/85 mt-3 max-w-xl mx-auto text-lg font-medium">
-                Four simple steps to analyze your personality through text
+                Three simple steps to analyze your personality through text
               </p>
             </div>
 
@@ -98,7 +98,7 @@ const LandingPage = () => {
                 {
                   icon: '📤',
                   title: 'Provide Input',
-                  description: 'Upload a ZIP file of social media handle, paste text manually, or chat with our AI assistant for conversational analysis.'
+                  description: 'Paste text manually, or chat with our AI assistant for conversational analysis.'
                 },
                 {
                   icon: '📊',

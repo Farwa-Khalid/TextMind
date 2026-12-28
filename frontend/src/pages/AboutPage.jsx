@@ -96,7 +96,7 @@ const AboutPage = () => {
             <p className="text-gray-600 leading-relaxed">
               TextMind analyzes everyday digital text (tweets, chat messages,
               reflections) to identify personality indicators. The system offers
-              multiple input methods including CSV upload, manual text entry,
+              multiple input methods including  manual text entry,
               and chatbot conversation.
             </p>
           </div>

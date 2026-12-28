@@ -7,8 +7,6 @@ import {
   DocumentTextIcon,
   UserIcon,
   ArrowTrendingUpIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
   ArrowPathIcon,
   SparklesIcon,
   PlusCircleIcon

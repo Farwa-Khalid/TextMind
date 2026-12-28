@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }) => {
     return profileResponse.data;
   };
 
-  // ✅ NEW: Google login
+  //  Google login
   const googleLogin = async (credential) => {
     const response = await api.post('/auth/google', { credential });
     const { access_token } = response.data;

@@ -6,20 +6,20 @@ const TeamPage = () => {
   const team = [
     {
       name: 'Farwa Khalid',
-      role: 'Team Lead / Full-Stack Developer',
-      description: 'Leads backend development and system integration.',
+      role: 'Team Lead & ML Engineer',
+      description: 'Leads the AI architecture, RAG implementation, and core Machine Learning models.',
       initials: 'FK',
     },
     {
       name: 'Fajar Awan',
-      role: 'ML & NLP Engineer',
-      description: 'Develops ML models for personality analysis.',
+      role: 'Data & Documentation Lead',
+      description: 'Curated the custom Gen-Z dataset, designed system diagrams, and managed project documentation.',
       initials: 'FA',
     },
     {
       name: 'Zainab Saeed',
-      role: 'Frontend & Backend Developer',
-      description: 'Builds the frontend and authentication system.',
+      role: 'Full-Stack Developer',
+      description: 'Designed and developed the complete React frontend, FastAPI backend, database, and UI/UX.',
       initials: 'ZS',
     },
     {

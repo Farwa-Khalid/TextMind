@@ -36,3 +36,24 @@ html {
   color: #4F46E5 !important;
   text-decoration: underline;
 }
+
+/* Thin styled horizontal scrollbar for emoji tabs */
+.emoji-tabs-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+.emoji-tabs-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.emoji-tabs-scroll::-webkit-scrollbar-thumb {
+  background: #c7d2fe;
+  border-radius: 3px;
+}
+.emoji-tabs-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a5b4fc;
+}
+
+/* Firefox */
+.emoji-tabs-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c7d2fe transparent;
+}

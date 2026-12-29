@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeftIcon,
@@ -8,6 +8,7 @@ import {
 import api from '../services/api';
 import ExplainableText from '../components/ExplainableText';
 import { motion, AnimatePresence } from 'framer-motion';
+import EmojiPicker from '../components/EmojiPicker';
 
 const AnalyzePage = () => {
   const { module } = useParams();
@@ -20,6 +21,10 @@ const AnalyzePage = () => {
   const [explanation, setExplanation] = useState(null);
   const [isExplaining, setIsExplaining] = useState(false);
   const [explainError, setExplainError] = useState('');
+   
+  // EMOJI PICKER STATES
+  const textareaRef = useRef(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   const [liveScore, setLiveScore] = useState(0.5); 
   const [liveLabel, setLiveLabel] = useState('Neutral');
@@ -53,6 +58,13 @@ const AnalyzePage = () => {
       description: 'Analyze personality traits from text',
       inputMethods: ['text', 'chatbot'],
     },
+  };
+
+  const moduleBg = {
+    emotion: new URL('../assets/emotions.jpg', import.meta.url).href,
+    sentiment: new URL('../assets/sentiment.jpg', import.meta.url).href,
+    toxicity: new URL('../assets/toxicity.jpg', import.meta.url).href,
+    neuroticism: new URL('../assets/neuroticism.jpg', import.meta.url).href,
   };
 
   const config = moduleConfig[module] || moduleConfig.neuroticism;
@@ -134,6 +146,24 @@ const AnalyzePage = () => {
     window.location.href = '/chat?module=neuroticism';
   };
 
+  const insertEmoji = (emoji) => {
+    const textarea = textareaRef.current;
+    if (!textarea) {
+      setTextInput((prev) => prev + emoji);
+      setShowEmojiPicker(false);
+      return;
+    }
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const newText = textInput.slice(0, start) + emoji + textInput.slice(end);
+    setTextInput(newText);
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+    }, 0);
+    setShowEmojiPicker(false);
+  };
+
   const getResultColor = () => {
     if (!result) return '';
     return result.prediction === 'Neurotic'
@@ -142,11 +172,19 @@ const AnalyzePage = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
-      <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
+    <div className="relative min-h-screen flex items-center justify-center py-12 px-4 bg-gradient-to-br from-primary-50 via-white to-secondary-50/30">
+
+      {/* ===== MODULE-SPECIFIC BACKGROUND IMAGE ===== */}
+      <div
+        className="absolute inset-0 opacity-[0.25] bg-cover bg-center bg-no-repeat pointer-events-none"
+        style={{ backgroundImage: `url(${moduleBg[module] || moduleBg.neuroticism})` }}
+      />
+
+      {/* ===== MAIN CARD ===== */}
+      <div className="relative z-10 max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-visible border border-gray-100">
 
         {/* HEADER */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+        <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-3xl">
           <div className="flex items-center gap-3">
             <Link to="/dashboard" className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
               <ArrowLeftIcon className="w-5 h-5 text-gray-600" />
@@ -164,18 +202,43 @@ const AnalyzePage = () => {
         {/* CONTENT */}
         <div className="p-6">
 
-          {/* TEXT INPUT */}
+          {/* TEXT INPUT - WITH EMOJI PICKER */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Enter Text for Analysis
             </label>
-            <textarea
-              rows={5}
-              placeholder="Paste your text here for analysis..."
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-              value={textInput}
-              onChange={(e) => setTextInput(e.target.value)}
-            />
+            <div className="relative">
+              <textarea
+                ref={textareaRef}
+                rows={5}
+                placeholder="Paste your text here for analysis..."
+                className="w-full px-4 py-3 pr-24 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+              />
+              
+              {module === 'emotion' && (
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker((prev) => !prev)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="absolute top-2 right-2 flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-primary-50 hover:border-primary-400 transition-all z-10 group"
+                  title="Insert emoji"
+                >
+                  <span className="text-lg leading-none">😊</span>
+                  <span className="text-xs font-medium text-gray-600 group-hover:text-primary-600">
+                    Emoji
+                  </span>
+                </button>
+              )}
+              
+              {module === 'emotion' && showEmojiPicker && (
+                <EmojiPicker
+                  onSelect={insertEmoji}
+                  onClose={() => setShowEmojiPicker(false)}
+                />
+              )}
+            </div>
             <p className="text-xs text-gray-400 mt-1">
               {textInput.length} characters
             </p>
@@ -301,7 +364,7 @@ const AnalyzePage = () => {
             </motion.div>
           )}
 
-          {/* Emotion Result - SUPER ROBUST VERSION */}
+          {/* Emotion Result */}
           {module === 'emotion' && result && (
             <motion.div 
               initial={{ opacity: 0, y: 30 }} 
@@ -354,7 +417,7 @@ const AnalyzePage = () => {
             </motion.div>
           )}
 
-          {/* Sentiment Result - SUPER ROBUST VERSION */}
+          {/* Sentiment Result */}
           {module === 'sentiment' && result && (
             <motion.div 
               initial={{ opacity: 0, y: 30 }} 
@@ -387,7 +450,7 @@ const AnalyzePage = () => {
             </motion.div>
           )}
 
-          {/* Toxicity Result - SUPER ROBUST VERSION */}
+          {/* Toxicity Result */}
           {module === 'toxicity' && result && (
             <motion.div 
               initial={{ opacity: 0, y: 30 }} 
@@ -415,7 +478,6 @@ const AnalyzePage = () => {
                       <p className="font-bold text-lg">{Math.round(topScore * 100)}%</p>
                     </div>
                     
-                    {/* SARCASM WARNING BLOCK */}
                     {result.is_sarcastic && (
                       <motion.div 
                         initial={{ opacity: 0, scale: 0.9 }}

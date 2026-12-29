@@ -48,7 +48,9 @@ function AppContent() {
     '/settings',
     '/reset-password',
     '/chat',
-    '/dashboard'
+    '/dashboard',
+    '/login',
+    '/signup'
     
   ];
   const hideNavbar = noNavbarPages.includes(location.pathname) ||

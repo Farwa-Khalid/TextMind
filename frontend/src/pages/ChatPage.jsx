@@ -149,7 +149,7 @@ const ChatPage = () => {
               </div>
 
               {/* FINAL RESULT CARD */}
-                           {/* FINAL RESULT CARD */}
+                          
               {finalResult && (
                 <div className="w-full max-w-md rounded-2xl p-6 text-center shadow-lg text-white"
                   style={{

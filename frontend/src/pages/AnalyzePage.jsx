@@ -424,24 +424,39 @@ const AnalyzePage = () => {
               animate={{ opacity: 1, y: 0 }} 
               transition={{ duration: 0.5, type: "spring" }}
               className={`mt-6 p-5 rounded-2xl border ${
+                result.is_mixed ? 'bg-amber-50 border-amber-200 text-amber-800' :
                 (result.predictions?.[0]?.label || result.label) === 'POSITIVE' ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'
               }`}
             >
               {(() => {
                 let topLabel = result.predictions?.[0]?.label || result.label || 'UNKNOWN';
                 let topScore = result.predictions?.[0]?.score || result.score || 0;
+                const isMixed = result.is_mixed === true;
 
                 return (
                   <>
                     <div className="flex items-center gap-3 mb-3">
-                      <span className="text-3xl">{topLabel === 'POSITIVE' ? '👍' : '👎'}</span>
+                      <span className="text-3xl">{isMixed ? '⚖️' : topLabel === 'POSITIVE' ? '👍' : '👎'}</span>
                       <div>
                         <p className="text-xs font-medium uppercase tracking-wider opacity-70">Sentiment</p>
-                        <p className="text-xl font-bold capitalize">{topLabel}</p>
+                        <p className="text-xl font-bold capitalize">{isMixed ? 'MIXED' : topLabel}</p>
+                        {isMixed && (
+                          <p className="text-xs opacity-80">Overall leans {topLabel}</p>
+                        )}
                       </div>
                     </div>
+                    {isMixed && (
+                      <div className="flex flex-wrap gap-2 mb-2 text-sm">
+                        {(result.positive || []).map((w, i) => (
+                          <span key={`p${i}`} className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-200">+ {w}</span>
+                        ))}
+                        {(result.negative || []).map((w, i) => (
+                          <span key={`n${i}`} className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200">− {w}</span>
+                        ))}
+                      </div>
+                    )}
                     <div className="bg-white/60 rounded-lg p-3 text-center inline-block mt-2">
-                      <p className="text-xs text-gray-500 mb-1">Confidence</p>
+                      <p className="text-xs text-gray-500 mb-1">{isMixed ? `Model confidence (${topLabel})` : 'Confidence'}</p>
                       <p className="font-bold text-lg">{Math.round(topScore * 100)}%</p>
                     </div>
                   </>
@@ -565,6 +580,38 @@ const AnalyzePage = () => {
                       </button>
                     </div>
                     
+                    {explanation.sentence_label && (
+                      <div className="mb-4">
+                        <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold border ${
+                          explanation.is_mixed ? 'bg-amber-50 border-amber-300 text-amber-800' :
+                          explanation.sentence_label === 'POSITIVE' ? 'bg-green-50 border-green-200 text-green-700' :
+                          'bg-red-50 border-red-200 text-red-700'
+                        }`}>
+                          {explanation.is_mixed
+                            ? `MIXED · leans ${explanation.overall_label} (${Math.round((explanation.confidence || 0) * 100)}%)`
+                            : explanation.sentence_label}
+                        </span>
+                      </div>
+                    )}
+
+                    {explanation.is_mixed && explanation.contrast?.clauses && (
+                      <div className="mb-4">
+                        <p className="text-xs text-gray-500 mb-2 uppercase tracking-wider font-semibold">
+                          Clauses split at "{explanation.contrast.word}"
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {explanation.contrast.clauses.map((c, idx) => (
+                            <div key={idx} className={`p-3 rounded-lg border text-sm ${
+                              c.polarity === 'positive' ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'
+                            }`}>
+                              <p className="font-medium">"{c.text}"</p>
+                              <p className="text-xs mt-1 capitalize">{c.polarity} · {Math.round(c.confidence * 100)}%</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {explanation.summary && (
                       <div className="mb-4 p-3 bg-white rounded-lg border border-gray-100 text-sm text-gray-700">
                         <span className="font-semibold text-gray-900">AI Summary: </span> 
@@ -585,10 +632,21 @@ const AnalyzePage = () => {
                               className={`px-3 py-1 rounded-full text-sm font-medium border ${
                                 aspect.polarity === 'positive' ? 'bg-green-50 border-green-200 text-green-700' : 
                                 aspect.polarity === 'negative' ? 'bg-red-50 border-red-200 text-red-700' : 
+                                aspect.polarity === 'mixed' ? 'bg-amber-50 border-amber-300 text-amber-800' :
                                 'bg-gray-100 border-gray-300 text-gray-700'
                               }`}
                             >
                               {aspect.aspect} ({aspect.polarity})
+                              {aspect.opinions?.length > 0 && (
+                                <span className="ml-1 font-normal">
+                                  {': '}
+                                  {aspect.opinions.map((o, i) => (
+                                    <span key={i} className={o.polarity === 'positive' ? 'text-green-700' : o.polarity === 'negative' ? 'text-red-700' : 'text-gray-600'}>
+                                      {i > 0 ? ', ' : ''}{o.word} {o.polarity === 'positive' ? '+' : o.polarity === 'negative' ? '−' : ''}
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
                             </motion.span>
                           ))}
                         </div>

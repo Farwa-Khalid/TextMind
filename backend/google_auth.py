@@ -1,7 +1,4 @@
-"""
-Google OAuth endpoint.
-Verifies the ID token from the frontend and returns a JWT (same format as /api/login).
-"""
+
 import os
 import secrets
 from datetime import timedelta
@@ -29,8 +26,7 @@ router = APIRouter(prefix="/api/auth", tags=["google-auth"])
 
 
 class GoogleTokenRequest(BaseModel):
-    credential: str  # the ID token from @react-oauth/google
-
+    credential: str 
 
 @router.post("/google")
 def google_auth(payload: GoogleTokenRequest, db: Session = Depends(get_db)):
@@ -61,8 +57,7 @@ def google_auth(payload: GoogleTokenRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.google_id == google_id).first()
 
     if not user:
-        # Maybe they signed up earlier with email/password using the same email.
-        # If so, link the Google account to that user.
+       
         user = db.query(User).filter(User.email == email).first()
         if user:
             user.google_id = google_id
@@ -71,8 +66,7 @@ def google_auth(payload: GoogleTokenRequest, db: Session = Depends(get_db)):
 
     # 3. Still not found → create a new user with no usable password
     if not user:
-        # Random unguessable password so email/password login can't be used on this account.
-        # The user can set a real password later via "change-password" if we add that flow.
+        
         random_password = secrets.token_urlsafe(32)
         user = User(
             name=name,
@@ -84,7 +78,6 @@ def google_auth(payload: GoogleTokenRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
 
-    # 4. Issue our app's JWT — same shape as /api/login
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": str(user.id)},

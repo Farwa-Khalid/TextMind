@@ -47,6 +47,7 @@ class PredictionResponse(BaseModel):
     score: int
     level: str
     module: str
+    label: str | None = None 
     created_at: datetime
 
     class Config:
@@ -99,6 +100,7 @@ class PredictionListResponse(BaseModel):
     score: int
     level: str
     module: str
+    label: str | None = None 
     created_at: datetime
 
     class Config:
